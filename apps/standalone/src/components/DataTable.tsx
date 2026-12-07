@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
+import { flexRender, tableFeatures, useTable, type ColumnDef } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import type { Column, Row } from '@/api/generated/model'
@@ -28,6 +28,8 @@ type DataTableProps = {
   defaultRowActions?: boolean
   rowActionsLabel?: string
 }
+
+const features = tableFeatures({})
 
 const SORT = /^(.+)_(asc|desc)$/
 
@@ -68,7 +70,7 @@ export function DataTable({ resource, columns, rows, order, onOrder, stale, sele
   const uuidColumns = new Set(columns.filter((c) => rows.some((r) => isUuid(r.cells[c.key]?.text))).map((c) => c.key))
   const firstLeft = selection ? 'left-10' : 'left-0'
 
-  const defs = useMemo<ColumnDef<Row>[]>(
+  const defs = useMemo<ColumnDef<typeof features, Row>[]>(
     () =>
       columns.map((column) => ({
         id: column.key,
@@ -77,8 +79,7 @@ export function DataTable({ resource, columns, rows, order, onOrder, stale, sele
       })),
     [columns, order, onOrder],
   )
-  // oxlint-disable-next-line react/incompatible-library -- TanStack Table's instance is stable and not passed to memoized children
-  const table = useReactTable({ data: rows, columns: defs, getCoreRowModel: getCoreRowModel(), manualSorting: true, getRowId: (r) => r.id })
+  const table = useTable({ features, data: rows, columns: defs, getRowId: (r) => r.id })
 
   return (
     <div className={cn('rounded-lg border bg-card', stale && 'opacity-60')}>
@@ -130,7 +131,7 @@ export function DataTable({ resource, columns, rows, order, onOrder, stale, sele
                     <Checkbox aria-label={`Select record ${row.id}`} checked={selection.ids.has(row.id)} onCheckedChange={() => selection.toggle(row.id)} />
                   </TableCell>
                 )}
-                {row.getVisibleCells().map((cell, i) => (
+                {row.getAllCells().map((cell, i) => (
                   <TableCell
                     key={cell.id}
                     className={cn(
