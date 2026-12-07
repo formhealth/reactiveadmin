@@ -244,6 +244,95 @@ RSpec.describe ReactiveAdmin::HtmlNodes do
       expect(nodes(html).first[:children].pluck(:type)).to eq(%w[column column])
     end
 
+    it "keeps AA's column spans and width limits" do
+      html = Arbre::Context.new {
+        columns do
+          column(span: 2) { "a" }
+          column(max_width: "320px", min_width: 200) { "b" }
+        end
+      }.to_s
+
+      expect(nodes(html).first[:children]).to eq([
+        {type: "column", span: 2, children: [{type: "text", text: "a"}]},
+        {type: "column", min_width_css: "200px", max_width_css: "320px", children: [{type: "text", text: "b"}]}
+      ])
+    end
+
+    it "keeps spans as passed, however close or wide" do
+      spans = ->(a, b) {
+        html = Arbre::Context.new {
+          columns do
+            column(span: a) { "a" }
+            column(span: b) { "b" }
+          end
+        }.to_s
+        nodes(html).first[:children].map { it[:span] }
+      }
+
+      expect(spans.call(12, 1)).to eq([12, nil])
+      expect(spans.call(12, 11)).to eq([12, 11])
+      expect(spans.call(3, 2)).to eq([3, 2])
+    end
+
+    describe "column data attributes" do
+      def column_nodes(*columns)
+        html = columns.map { |attrs| "<div class=\"column\" #{attrs.map { |name, value| %(data-reactiveadmin-#{name}="#{value}") }.join(" ")}>x</div>" }.join
+        nodes(%(<div class="columns">#{html}</div>)).first[:children].map { it.except(:children) }
+      end
+
+      it "reads span and limits from the data attributes" do
+        expect(column_nodes({span: 2, "min-width": "10rem"}, {"max-width": "50%"})).to eq([
+          {type: "column", span: 2, min_width_css: "10rem"}, {type: "column", max_width_css: "50%"}
+        ])
+      end
+
+      it "caps a span at the contract's limit" do
+        expect(column_nodes({span: 30}, {span: 1})).to eq([{type: "column", span: 12}, {type: "column"}])
+      end
+
+      it "reduces spans to their ratio before capping" do
+        expect(column_nodes({span: 24}, {span: 12})).to eq([{type: "column", span: 2}, {type: "column"}])
+      end
+
+      it "scales spans over the limit down in proportion" do
+        expect(column_nodes({span: 50}, {span: 30}, {span: 7}).pluck(:span)).to eq([12, 7, 2])
+      end
+
+      it "treats anything but a positive integer as the default span" do
+        %w[0 -2 1.5 abc 0x10 2e1 1_0].each do |span|
+          expect(column_nodes({span:}, {span: 3})).to eq([{type: "column"}, {type: "column", span: 3}]), span
+        end
+      end
+
+      it "omits spans when every column has the same one" do
+        expect(column_nodes({span: 4}, {span: 4}, {})).to eq([{type: "column", span: 4}, {type: "column", span: 4}, {type: "column"}])
+        expect(column_nodes({span: 4}, {span: 4})).to eq([{type: "column"}, {type: "column"}])
+      end
+
+      it "drops limits that are not plain lengths" do
+        values = ["calc(100% - 1px)", "var(--x)", "10px; color: red", "-5px", "10vw", "auto", "10px\n"]
+
+        expect(column_nodes(*values.map { {"min-width": it, "max-width": it} })).to all(eq(type: "column"))
+      end
+
+      it "does not read AA 3's inline CSS" do
+        html = '<div class="columns"><div class="column" style="width: 32.0%; max-width: 10px;">a</div><div class="column" style="width: 64%">b</div></div>'
+
+        expect(nodes(html).first[:children].map { it.except(:children) }).to eq([{type: "column"}, {type: "column"}])
+      end
+    end
+
+    it "keeps equal columns plain and drops width limits that aren't simple lengths" do
+      html = Arbre::Context.new {
+        columns do
+          column(span: 3) { "a" }
+          column(span: 3, max_width: "calc(100% - 1px)") { "b" }
+        end
+      }.to_s
+
+      expect(nodes(html).first[:children]).to eq([{type: "column", children: [{type: "text", text: "a"}]}, {type: "column", children: [{type: "text", text: "b"}]}])
+    end
+
     it "walks tabs" do
       html = '<div class="tabs"><ul class="nav-tabs"><li>One</li></ul><div class="tab-content"><div>x</div></div></div>'
 

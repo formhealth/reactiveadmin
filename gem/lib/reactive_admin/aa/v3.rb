@@ -8,6 +8,7 @@ module ReactiveAdmin
       require "reactive_admin/aa/v3/install"
       require "reactive_admin/aa/v3/presenters"
       require "reactive_admin/aa/v3/views"
+      require "reactive_admin/aa/v3/column_data"
       require "reactive_admin/aa/v3/menu"
       require "reactive_admin/aa/v3/forms"
       require "reactive_admin/aa/v3/recorders"

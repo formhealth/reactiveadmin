@@ -9,6 +9,9 @@ module ReactiveAdmin
 
         def prepend_csv_builder(*mods) = mods.each { prepend_once(::ActiveAdmin::CSVBuilder, it) }
 
+        # Has AA's `column` record its DSL arguments; AA 4 defines `columns` and `tabs` here, having dropped them.
+        def install_layout = prepend_once(::ActiveAdmin::Views::Column, ColumnData)
+
         # `dsl` joins the `register_page` block's DSL, `config` the page's registration object.
         def extend_page(dsl:, config:)
           ::ActiveAdmin::PageDSL.include(dsl)

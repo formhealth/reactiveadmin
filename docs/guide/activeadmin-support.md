@@ -66,7 +66,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | Construct | Status | Notes |
 | --- | --- | --- |
 | Attributes tables, panels, and tables | Supported | Typed `attributes_table`, `panel`, and `table` nodes. |
-| `tabs` and `columns` | Supported (check) | Typed `tabs` and `columns` nodes. |
+| `tabs` and `columns` | Supported (check) | Typed `tabs` and `columns` nodes. A `column` keeps `span:`, `max_width:` and `min_width:` (plain lengths: px, rem, em or %). Columns sit side by side when the content area fits them. ActiveAdmin 4 removed both components. There the gem defines them (see [ActiveAdmin 4](#activeadmin-4)), unless your app already does. |
 | Layout classes, such as `flex`, `lg:flex-row`, `w-2/3`, `mt-4`, `font-bold`, and `text-muted` | Supported | A safelisted subset maps to typed hints (layout, width, spacing, text alignment, marks, tone). Other classes are ignored and reported. See [Layout classes and inline styles](doctor.md#layout-classes-and-inline-styles). |
 | Inline `style:` | Partly supported | Declarations that land exactly on the same vocabulary translate (`margin-top: 8px`, `text-align: center`, `display: flex; gap: 20px`). The rest are ignored and reported. |
 | `panel header_action:` | Not supported | |
@@ -74,6 +74,23 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | `paginated_collection` | Not supported (check) | Page links may drop the query string. |
 | `table_for sortable:` | Degraded (check) | Sort links stay in the classic markup. |
 | `status_tag`, `auto_link`, and links to resources | Supported | Typed `status` and `ref` nodes. |
+
+### Columns and tabs
+
+The gem records the arguments you pass to `column` as data attributes when the page renders, so the typed client sizes columns the way you declared them:
+
+```ruby
+columns do
+  column(span: 2, min_width: "20rem") { attributes_table }
+  column(max_width: 400) { panel "Notes" }
+end
+```
+
+- **Width.** Columns sit side by side when their container is wide enough: two from 48rem, three from 64rem, and more from 80rem. Below that, they stack. The container is the content area, not the viewport, so the nav rail doesn't squeeze them.
+- **`span:`.** Each column takes a share of the row in proportion to its span. The default is 1. Spans are reduced to their ratio, so `span: 24` beside `span: 12` is 2:1, and scaled down proportionally when the largest is over 12. A span that isn't a positive integer counts as 1.
+- **`min_width:` and `max_width:`.** These limit a column within its share. A bare number means pixels, as in ActiveAdmin. Only plain lengths (px, rem, em, or %) reach the client. Other values, such as `calc()` or `var()`, are dropped.
+
+Each `tabs` group keeps its selected tab in the URL. The first group uses `?tab=`, and later groups use `?tab2=`, `?tab3=`, and so on, in page order. Sidebar groups are numbered after the main content's. Groups inside form content get their own prefixed parameters, so groups in different `has_many` rows don't collide.
 
 ## Actions
 
@@ -116,3 +133,11 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | Authentication and CSRF | Supported | See [Security](security.md). |
 | Pundit adapter and per-row permissions | Supported | Each row carries its own `permissions`. |
 | `authorize_custom_actions` | Supported | See [Configuration](configuration.md). |
+
+## ActiveAdmin 4
+
+ActiveAdmin 4 isn't supported yet (see the [overview](overview.md)). One gap is closed already. ActiveAdmin 4 removed `columns` and `tabs`, so `columns do ... end` or `tabs do ... end` in an admin file raised before the gem saw any markup. The gem now defines both, with the same DSL (`column span:, max_width:, min_width:` and `tab "Title", id:`) and the markup the typed walker reads, so the JSON is the same as on ActiveAdmin 3.
+
+On a classic page, the columns sit in a flex row that shares the width by span. All tab panels show, with the titles linking to them, because the gem adds no JavaScript. The typed client switches tabs itself.
+
+If your app defines its own `columns` or `tabs` with `builder_method`, the gem leaves that name alone, as long as your component's class is loaded when the app boots. An autoloaded component that nothing references by constant never runs `builder_method`, so the gem's version renders instead. Require it from an initializer to be sure.

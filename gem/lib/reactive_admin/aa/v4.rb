@@ -9,6 +9,8 @@ module ReactiveAdmin
     # `format_guard_names` and `layout_hook` methods; the others (`authenticate_active_admin_user`,
     # `dispatch_active_admin_access_denied`, `action_to_permission`, `find_resource`) exist unchanged.
     module V4
+      require "reactive_admin/aa/v4/layout"
+
       include V3
 
       TODO = {
@@ -51,7 +53,14 @@ module ReactiveAdmin
       # Private in AA 4.
       def find_value(view, record, attr) = view.send(:find_value, record, attr)
 
-      # AA 4 renames these and drops the tabs and columns components; the V3 names left for them never match.
+      # `columns` and `tabs` are gone from AA 4 (see Layout), so the V3 names for them stay.
+      def install_layout
+        {columns: Layout::Columns, tabs: Layout::Tabs}.each do |name, component|
+          component.builder_method(name) unless ::Arbre::Element::BuilderMethods.method_defined?(name)
+        end
+      end
+
+      # AA 4 renames these.
       MARKUP = V3::Views::MARKUP.merge(
         status_tag: "status-tag", empty: "attributes-table-empty-value", attributes_table: "attributes-table", panel_contents: "panel-body"
       ).freeze

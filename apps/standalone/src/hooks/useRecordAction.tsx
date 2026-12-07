@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
+import { useDropTabParams } from '@/nodes/tabParams'
 import { toast } from 'sonner'
 import { apiFetch } from '@/api/fetcher'
 import type { Action, ActionResult, FormResponse } from '@/api/generated/model'
@@ -54,6 +55,11 @@ export function useRecordAction(ctx: ActionContext = {}) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<{ action: Action; response: FormResponse }>()
   const [view, setView] = useState<Action>()
+  const dropTabParams = useDropTabParams()
+  const closeView = () => {
+    dropTabParams('action.tab')
+    setView(undefined)
+  }
 
   const classic = (action: Action) => {
     if ((action.method ?? 'get') === 'get' && action.href) return window.location.assign(withClassic(action.href))
@@ -130,10 +136,10 @@ export function useRecordAction(ctx: ActionContext = {}) {
           action={view}
           ctx={ctx}
           onResult={(result) => {
-            setView(undefined)
+            closeView()
             done(view, result)
           }}
-          onClose={() => setView(undefined)}
+          onClose={closeView}
         />
       )}
     </>
