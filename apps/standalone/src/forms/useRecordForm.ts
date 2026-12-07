@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ApiError, isRateLimited, isRetry, isStale } from '@/api/fetcher'
 import type { FormResponse, Option } from '@/api/generated/model'
 import { classicUrl } from '@/lib/classic'
+import { useDropTabParams } from '@/nodes/tabParams'
 import { toastError } from '@/lib/apiDenied'
 import {
   activeFields,
@@ -100,6 +101,8 @@ export function useRecordForm(response: FormResponse, { classicHref, carry }: Op
 
   const dirty = methods.formState.isDirty || rowsSignature(rows) !== initialSignature
 
+  const dropTabParams = useDropTabParams()
+
   const addRow = (section: number, initial?: Option) => {
     const index = nextRowIndex(rows[section] ?? [])
     dispatch({ type: 'add', section, row: newRow(sections[section], index, initial) })
@@ -107,7 +110,10 @@ export function useRecordForm(response: FormResponse, { classicHref, carry }: Op
 
   const removeRow = (section: number, rid: string) => {
     const row = rows[section]?.find((r) => r.rid === rid)
-    if (row?.isNew) methods.unregister(row.fields.map(fieldKey))
+    if (row?.isNew) {
+      methods.unregister(row.fields.map(fieldKey))
+      dropTabParams(`${row.base}.`)
+    }
     dispatch({ type: 'remove', section, rid })
   }
 

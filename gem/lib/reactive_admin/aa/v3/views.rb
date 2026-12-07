@@ -47,11 +47,13 @@ module ReactiveAdmin
         # Has `tracer` see every tag's `build`, once.
         def trace_arbre_tags(tracer) = (::Arbre::HTML::Tag.prepend(tracer) unless ::Arbre::HTML::Tag.include?(tracer))
 
-        # Class names of the classic pages' components that HtmlNodes walks into typed nodes.
+        # Class names of the classic pages' components that HtmlNodes walks into typed nodes, and the data attributes
+        # `column` carries (see ColumnData).
         MARKUP = {
           status_tag: "status_tag", empty: "empty", attributes_table: "attributes_table", panel: "panel",
           panel_contents: "panel_contents", tabs: "tabs", nav_tabs: "nav-tabs", tab_content: "tab-content",
-          columns: "columns", column: "column", header_action: "header_action"
+          columns: "columns", column: "column", header_action: "header_action",
+          column_span: "data-reactiveadmin-span", column_max_width: "data-reactiveadmin-max-width", column_min_width: "data-reactiveadmin-min-width"
         }.freeze
         STRUCTURAL = MARKUP.values_at(:panel, :attributes_table, :tabs, :columns, :status_tag, :empty).freeze
 

@@ -85,7 +85,7 @@ The following limitations apply today. Track what still needs work in your app w
 
 ### Scope
 
-- **ActiveAdmin 3.5.** The gem targets ActiveAdmin 3.5. An adapter for ActiveAdmin 4 exists as a stub, and CI probes it, but it isn't supported yet.
+- **ActiveAdmin 3.5.** The gem targets ActiveAdmin 3.5. An adapter for ActiveAdmin 4 is in progress, and CI probes it, but it isn't supported yet. It already restores `columns` and `tabs`, which ActiveAdmin 4 removed. See [ActiveAdmin 4](activeadmin-support.md#activeadmin-4).
 - **The `admin` namespace.** The client assumes the ActiveAdmin namespace is `admin` in its API paths.
 - **Session-based hosting.** The default setup runs on the same origin as the host app. Cross-origin hosting needs the bearer adapter or a proxy.
 

@@ -42,6 +42,7 @@ module ReactiveAdmin
       AA.prepend_display_helper(CompositeKeys::DisplayName)
       AA.prepend_csv_builder(Masking::Csv, CsvInjection, QueryGuard::ExportBuilder)
       AA.prepend_tag(Provenance::Tags)
+      AA.install_layout
       AA.extend_page(dsl: ResourceDSL, config: ResourceOptions)
       AA.prepend_controller_extensions(
         page: [Auth::Authentication, ApiErrors, Exposure::Guard, ApiGuards::Guard, PageControllerExtension, RateLimit::Guard, BackgroundRequests, ApiFallback, ApiGuards::Backstop, Auth::Request, Ui::Switch],

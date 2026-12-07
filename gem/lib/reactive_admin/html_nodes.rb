@@ -293,9 +293,27 @@ module ReactiveAdmin
       {type: "tabs", children: tabs}
     end
 
+    # A length the client can pass to CSS as is; anything else (calc(), var()) is left out.
+    CSS_LENGTH = /\A\d+(?:\.\d+)?(?:px|rem|em|%)\z/
+    # The contract's `span` limit.
+    MAX_COLUMN_SPAN = 12
+
     def columns(el)
       columns = el.element_children.select { it.classes.include?(css[:column]) }
-      {type: "columns", children: columns.map { {type: "column", children: nodes(it.inner_html)} }}
+      spans = columns.map { column_span(it) }
+      spans = spans.map { it / spans.reduce(:gcd) }
+      # Scaled rather than clamped one by one, so 50:30:7 stays about 12:7:2 instead of 12:12:7.
+      spans = spans.map { [(it * MAX_COLUMN_SPAN.fdiv(spans.max)).round, 1].max } if spans.max.to_i > MAX_COLUMN_SPAN
+      children = columns.zip(spans).map do |column, span|
+        limits = {min_width_css: css[:column_min_width], max_width_css: css[:column_max_width]}.transform_values { column[it] }.select { |_, length| length&.match?(CSS_LENGTH) }
+        {type: "column", span: (span if span > 1 && spans.uniq.size > 1), **limits, children: nodes(column.inner_html)}.compact
+      end
+      {type: "columns", children:}
+    end
+
+    def column_span(column)
+      value = column[css[:column_span]].to_s
+      value.match?(/\A[1-9]\d*\z/) ? value.to_i : 1
     end
 
     def table(el)
