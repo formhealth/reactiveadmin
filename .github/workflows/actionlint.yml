@@ -6,6 +6,7 @@ on:
     paths: [".github/**"]
   workflow_dispatch:
   pull_request:
+  merge_group:
 
 concurrency:
   group: actionlint-${{ github.ref }}
