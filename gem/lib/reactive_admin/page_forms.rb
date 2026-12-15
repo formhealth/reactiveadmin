@@ -83,7 +83,7 @@ module ReactiveAdmin
     def record(view)
       state = TemplateForm::State.new(TemplateForm::Schema.new(@controller, view, controls_only: @controls_only))
       markup = recording_in(view, state) { yield.to_s }
-      form = state.entries.reverse_each.find { it.first == :form }&.last or return
+      form = state.entries.rfind { it.first == :form }&.last or return
       path = local_path(form[:path], form[:method])
       return unless TemplateForm::METHODS.include?(form[:method]) && path
 

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+### Removed
+
+- Ruby 3.4 support. The gem now requires Ruby 4.0 or later.
+
 ### Added
 
 - `columns` keep ActiveAdmin's `column span:`, `max_width:` and `min_width:`: the `column` node carries `span`, `min_width_css` and `max_width_css`, and the client sizes each column in proportion to its span within those limits. They were dropped, and every column was the same width. On ActiveAdmin 3 the gem records the DSL arguments as data attributes on the column (a prepended `Column#build`) instead of reading them back from AA's inline CSS. Spans are reduced to their ratio and scaled down proportionally past 12.

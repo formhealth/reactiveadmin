@@ -32,7 +32,7 @@ jobs:
           working-directory: gem
       - run: bundle exec standardrb
 
-  # Every authorization adapter on the newest Ruby; older Ruby runs the default adapter only.
+  # Every authorization adapter.
   rspec:
     name: rspec adapters (ruby ${{ matrix.ruby }}${{ matrix.adapter != 'default' && format(', {0}', matrix.adapter) || '' }})
     runs-on: ubuntu-latest
@@ -44,7 +44,6 @@ jobs:
           - {ruby: "4.0", adapter: default}
           - {ruby: "4.0", adapter: custom}
           - {ruby: "4.0", adapter: pundit}
-          - {ruby: "3.4", adapter: default}
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
