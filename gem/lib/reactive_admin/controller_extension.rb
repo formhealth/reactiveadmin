@@ -219,9 +219,9 @@ module ReactiveAdmin
     # record as built and the form unsubmittable.
     def prepare_record(&block)
       block.call if block && block.arity <= 0
-    rescue AA::AccessDenied, ActiveRecord::RecordNotFound
-      raise
     rescue => e
+      raise if ApiErrors.control_flow?(e)
+
       Rails.logger.warn("[reactiveadmin] #{controller_path}##{action_name} prepare block failed: #{e.class} at #{e.backtrace&.first}")
       @reactiveadmin_prepare_failure = e.class
     end

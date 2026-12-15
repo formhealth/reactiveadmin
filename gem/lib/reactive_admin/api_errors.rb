@@ -8,8 +8,27 @@ module ReactiveAdmin
     # Raise for bad client input that should answer 400 `invalid` with this message (kept free of sensitive data).
     BadRequest = Class.new(StandardError)
 
+    # Errors the handler below answers with their own status, retryable ones aside (on a read they'd answer
+    # with the save-race message). A block that raises one keeps it rather than being degraded: swallowing a
+    # denial or a missing record would show the page anyway. Only a view's wrapper is looked through; an
+    # error the host raised while handling one is its own failure.
+    def self.control_flow?(error)
+      case (error = unwrap(error))
+      when ActiveRecord::RecordNotFound, ActionController::InvalidAuthenticityToken, ActiveRecord::StaleObjectError,
+        ActionController::ParameterMissing, BadRequest then true
+      else denied?(error)
+      end
+    end
+
+    def self.unwrap(error) = (error.is_a?(ActionView::Template::Error) && error.cause) || error
+
+    def self.denied?(error) = error.is_a?(AA::AccessDenied) || (defined?(::Pundit::NotAuthorizedError) && error.is_a?(::Pundit::NotAuthorizedError))
+
     def rescue_with_handler(exception, **)
       return super unless reactiveadmin_request?
+
+      # A view's own error arrives wrapped, which would hide the error it raised.
+      exception = ApiErrors.unwrap(exception) if ApiErrors.control_flow?(exception)
 
       case exception
       when ActiveRecord::RecordNotFound then render_api_error(:not_found, "Record not found", 404)
@@ -18,7 +37,7 @@ module ReactiveAdmin
       when ->(e) { retryable_error?(e) } then render_retry
       when ActionController::ParameterMissing then render_api_error(:invalid, "Missing parameter: #{exception.param}", 400)
       when BadRequest then render_api_error(:invalid, exception.message, 400)
-      when AA::AccessDenied, ->(e) { defined?(::Pundit::NotAuthorizedError) && e.is_a?(::Pundit::NotAuthorizedError) }
+      when ->(e) { ApiErrors.denied?(e) }
         render_api_error(:forbidden, "Not authorized", 403)
       else return super || render_unexpected_error(exception)
       end

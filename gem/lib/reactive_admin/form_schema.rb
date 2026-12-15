@@ -98,10 +98,10 @@ module ReactiveAdmin
         options = presenter&.options || {}
         options[:partial] ? partial_sections(options[:partial]) : record_sections(builder_for(options), presenter&.block)
       rescue => e
-        Rails.logger.warn("[reactiveadmin] #{@config.resource_name} form block fell back to defaults: #{e.class} at #{e.backtrace&.first}")
-        Degradation.record(kind: :form_block_failed, where: "form", reason: "Form block raised #{e.class}; showing default fields")
+        Degradation.block_failed(e, @config.resource_name, "form")
         unsupported! :block_failed
-        record_sections(builder_for({}), nil)
+        reset_recording
+        []
       end
     end
 
@@ -132,10 +132,15 @@ module ReactiveAdmin
       builder
     end
 
-    def record_sections(builder, block)
+    # What a recording collects besides its sections; a failed one must not leave any behind.
+    def reset_recording
       @choices.clear
       @submit_confirm = nil
       nested.clear
+    end
+
+    def record_sections(builder, block)
+      reset_recording
       @html_fields = @content_fields = 0
       NodeRegistry.with_scope do
         FormRecorder.build(builder, self).record(&block || DEFAULT_BLOCK).sections.reject do |section|

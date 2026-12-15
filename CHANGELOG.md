@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A failed `index`, `show` or `form` block no longer falls back to the model's defaults, which could expose columns, attributes or fields the block left out. The index shows no columns (so a sort or an API CSV export that needs them is refused, even without `strict_defaults`), the show page no attributes (and `_value` serves none), and the form no fields and can't be submitted. The degraded reason says what was left out. A denial or missing record raised in a block, including a Pundit one or one wrapped in a template error, now keeps its `403` or `404` instead of being swallowed. Closes #8.
 - `columns` go side by side by the width of the content area instead of the viewport, so the nav rail no longer squeezes them: two columns from 48rem, three from 64rem, more from 80rem.
 - Attributes tables size the label column to the longest label (up to 12rem) and stack labels over values when the panel is narrow, so values no longer collapse in a side column.
 - Tables in show panels (`table_for`) wrap long cells instead of keeping every cell on one line, so they no longer scroll sideways in a card or widen their column. Index tables are unchanged.

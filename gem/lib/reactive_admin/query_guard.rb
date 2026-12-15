@@ -90,7 +90,8 @@ module ReactiveAdmin
         columns = payload.export_columns
         return @reactiveadmin_csv_builder = AA.csv_builder(active_admin_config, columns) if columns
 
-        render_api_error(:invalid, "This resource declares no csv block, and strict defaults refuse to export it", 422)
+        why = payload.index_failed? ? "its index block failed" : "strict defaults refuse to export it"
+        render_api_error(:invalid, "This resource declares no csv block, and #{why}", 422)
         false
       end
 

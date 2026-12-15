@@ -277,6 +277,6 @@ Control the fields in the classic declarations, and use `mask` for values that m
 
 - With an `index`, `show`, or `form` block, the API sends only the fields that block declares.
 - Without a block, index and show summarize json columns, truncate text columns (both expandable through the audited `_value` endpoint), and omit binary, encrypted, filtered, and masked columns under the default `implicit_defaults = :secure`. The default form shows ActiveAdmin's default inputs.
-- If a block raises, the gem logs a warning and falls back to the defaults. It doesn't stop the request.
+- If a block raises, the gem logs a warning and leaves that part out (no columns, attributes, or fields), never falling back to the defaults, which could show what the block left out. Errors the API answers itself, such as a denial or a missing record, keep their `403` or `404`.
 
 For resources that hold sensitive data, declare an explicit block for each section. Read [Security](security.md) for the full guidance.

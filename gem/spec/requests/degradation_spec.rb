@@ -34,12 +34,13 @@ RSpec.describe "degraded signal", type: :request do
   end
 
   describe "index" do
-    it "records a failing index block and falls back to default columns" do
+    it "records a failing index block and leaves its columns out" do
       first_call_raises(ReactiveAdmin::IndexRecorder, :column)
 
       api_get("/api/admin/posts", schema: "IndexResponse")
 
-      expect(entry("index_block_failed")).to include("where" => "index", "reason" => a_string_including("RuntimeError"))
+      expect(entry("index_block_failed")).to include("where" => "index", "reason" => "Index block raised RuntimeError; columns left out")
+      expect(json["columns"]).to be_empty
       expect(response.headers["X-Reactiveadmin-Degraded"]).to eq(degraded.size.to_s)
     end
 
@@ -82,12 +83,13 @@ RSpec.describe "degraded signal", type: :request do
   end
 
   describe "show" do
-    it "records a failing show block and falls back to default attributes" do
+    it "records a failing show block and leaves its attributes out" do
       first_call_raises(ReactiveAdmin::ShowPayload::Page, :attributes_table)
 
       api_get("/api/admin/posts/#{first_post.id}", schema: "ShowResponse")
 
-      expect(entry("show_block_failed")).to include("where" => "show", "reason" => a_string_including("RuntimeError"))
+      expect(entry("show_block_failed")).to include("where" => "show", "reason" => "Show block raised RuntimeError; attributes left out")
+      expect(nodes_of(json["layout"], "attributes_table")).to be_empty
     end
 
     it "counts html fallback nodes in one entry per response" do
@@ -132,12 +134,14 @@ RSpec.describe "degraded signal", type: :request do
   end
 
   describe "form" do
-    it "records a form block that fails and falls back to defaults" do
+    it "records a form block that fails and leaves its fields out" do
       first_call_raises(ReactiveAdmin::FormRecorder, :inputs)
 
       api_get("/api/admin/posts/new", schema: "FormResponse")
 
-      expect(entry("form_block_failed")).to include("where" => "form", "reason" => a_string_including("RuntimeError"))
+      expect(entry("form_block_failed")).to include("where" => "form", "reason" => "Form block raised RuntimeError; fields left out")
+      expect(fields_of(json["form"])).to be_empty
+      expect(json["submittable"]).to be(false)
     end
 
     it "reports nothing for a `form partial:` that records into typed fields" do

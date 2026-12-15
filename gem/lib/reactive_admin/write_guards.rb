@@ -75,7 +75,7 @@ module ReactiveAdmin
       return true if schema.submittable?
       return false unless schema.partial? || @reactiveadmin_stand_in_record
 
-      (schema.unsupported_kinds - [:partial_failed, :block_failed, :section_failed, :input_degraded]).empty?
+      (schema.unsupported_kinds - [:partial_failed, :section_failed, :input_degraded]).empty?
     end
 
     # Browsers don't post disabled inputs, so a client that does is submitting what the form withheld.
