@@ -33,9 +33,14 @@ const startWorker = () =>
     return worker
   })())
 
+// The story suite's viewport and axe hooks drive the Vitest browser, so Storybook dev and build never load them.
+const testHooks = import.meta.env.MODE === 'test' ? import('./vitestHooks') : undefined
+
 const preview: Preview = {
   decorators: [withProviders],
   loaders: [mswLoader(startWorker)],
+  beforeEach: async (context) => (await testHooks)?.viewport(context),
+  afterEach: async (context) => (await testHooks)?.a11y(context),
   globalTypes: {
     theme: {
       description: 'Color theme',

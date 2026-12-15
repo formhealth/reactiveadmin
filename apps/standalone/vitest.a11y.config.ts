@@ -6,7 +6,7 @@ import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 import { a11yReport } from './.storybook/a11yReport'
 
-// Runs every story in a real browser and fails on serious/critical axe violations (VITE_SKIP_AXE=1 runs only the plays). See .storybook/vitest.setup.ts.
+// Runs every story in a real browser and fails on serious/critical axe violations (VITE_SKIP_AXE=1 runs only the plays). See .storybook/vitestHooks.ts.
 export default defineConfig({
   plugins: [
     react(),
@@ -17,7 +17,6 @@ export default defineConfig({
   test: {
     name: 'a11y',
     retry: 1, // Node.form's select stories can flake under a full parallel run (#119)
-    setupFiles: ['./.storybook/vitest.setup.ts'],
     browser: {
       enabled: true,
       headless: true,

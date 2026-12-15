@@ -102,7 +102,7 @@ pnpm lint
 pnpm a11y   # every story under axe (WCAG 2.0-2.2 A/AA + best practices), once per theme; needs `pnpm exec playwright install chromium`
 ```
 
-Runs through the Storybook Vitest addon (`vitest.a11y.config.ts`, `.storybook/vitest.setup.ts`) in headless Chromium and fails on serious or critical violations; moderate and minor ones are reported only. `A11Y_REPORT=file.jsonl` writes every violation (story, theme, rule, nodes) for tallies. Tests don't retry, so a flaky play fails the run. `pnpm stories` runs the play functions once, without axe. The `@storybook/addon-a11y` panel shows the same checks while developing.
+Runs through the Storybook Vitest addon (`vitest.a11y.config.ts`, `.storybook/vitestHooks.ts`) in headless Chromium and fails on serious or critical violations; moderate and minor ones are reported only. `A11Y_REPORT=file.jsonl` writes every violation (story, theme, rule, nodes) for tallies. Tests don't retry, so a flaky play fails the run. `pnpm stories` runs the play functions once, without axe. The `@storybook/addon-a11y` panel shows the same checks while developing.
 
 Allowlist, kept deliberately small:
 
