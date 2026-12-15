@@ -42,13 +42,13 @@ module ReactiveAdmin
     def symbol_columns = columns_recorder.columns.filter_map { it.data if it.data.is_a?(Symbol) }
 
     # What an API export without a `csv` block shows, chosen as the table index chooses whatever view was requested:
-    # its block's columns, else secure defaults. Nil when strict defaults block it.
+    # its block's columns, else secure defaults. Nil when strict defaults block it, or the block failed.
     def export_columns
       if (views = table_with_block)
         @index_failed = false
         recorder = record_columns(views)
         columns = recorder.columns.filter_map { it.data.is_a?(Symbol) ? it.data : (it.title.to_s if recorder.id_column?(it)) }
-        return (@index_failed && ImplicitDefaults.strict?) ? ImplicitDefaults.blocked("csv") : columns
+        return (columns unless @index_failed)
       end
       return ImplicitDefaults.blocked("csv") if ImplicitDefaults.strict?
 
@@ -56,6 +56,8 @@ module ReactiveAdmin
       id = key.to_sym if key.is_a?(String) && !ImplicitDefaults.hidden?(@config, key)
       [*id, *ImplicitDefaults.columns(@config, where: "csv")]
     end
+
+    def index_failed? = @index_failed
 
     # The requested `order`'s sort key when the index doesn't offer it. Ordering by a column the
     # page hides would leak how its values compare.
@@ -77,14 +79,16 @@ module ReactiveAdmin
 
     def record_columns(views = @views)
       block = views.presenter&.block
-      return new_recorder.tap { default_columns(it) } unless block
+      block ? run_block(block) : new_recorder.tap { default_columns(it) }
+    end
 
+    # A block that raises leaves no columns: defaults would show what the block meant to leave out.
+    def run_block(block)
       new_recorder.tap { it.instance_exec(it, &block) }
     rescue => e
       @index_failed = true
-      Rails.logger.warn("[reactiveadmin] #{@config.resource_name} index block fell back to defaults: #{e.class} at #{e.backtrace&.first}")
-      Degradation.record(kind: :index_block_failed, where: "index", reason: "Index block raised #{e.class}; showing default columns")
-      new_recorder.tap { default_columns(it) }
+      Degradation.block_failed(e, @config.resource_name, "index")
+      new_recorder
     end
 
     def new_recorder = IndexRecorder.build(@config.resource_class, @controller.view_assigns, @view)

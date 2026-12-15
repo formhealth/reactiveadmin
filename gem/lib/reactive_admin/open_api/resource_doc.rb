@@ -190,7 +190,7 @@ module ReactiveAdmin
         form = (@form ||= [guarded("form") do
           FormSchema.new(controller, @config.resource_class.new, controls_only: true).then { [it.sections, it.submittable?] }
         end]).first
-        return [{type: "object", additionalProperties: {type: "object", additionalProperties: true}}, [], true] unless form
+        return [{type: "object", additionalProperties: {type: "object", additionalProperties: true}}, [], false] unless form
 
         writer = WriteSchema.new(@config, form.first, options_path:, reserved: ApiGuards.reserved_keys(@config, [action.to_s]))
         [writer.schema || {type: "object", additionalProperties: false}, writer.keys, form.last]

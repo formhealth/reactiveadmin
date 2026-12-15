@@ -54,7 +54,7 @@ module ReactiveAdmin
     def recorded(form, path)
       form.as_json
     rescue ActionView::Template::Error => e
-      raise if [AA::AccessDenied, ActiveRecord::RecordNotFound].any? { e.cause.is_a?(it) }
+      raise if ApiErrors.control_flow?(e)
 
       Rails.logger.warn("[reactiveadmin] #{controller_path} #{path} not recordable: #{e.cause.class} at #{e.backtrace&.first}")
       Degradation.record(kind: :template_form_failed, where: "form", reason: "Template raised #{e.cause.class} while recording; shown as a frame")

@@ -11,7 +11,7 @@ This page lists which ActiveAdmin constructs the API and client handle. Use it t
 
 Entries marked **(check)** rest on code reading or on the 2026-10-16 review. Verify them against your app before you rely on them.
 
-Index, show, form and page responses list what they fell back to in a `degraded` array of `{kind, where, reason}`. `where` is a structural path such as `index/column[title]` or `form/section[1]`, and `reason` names the exception class, never its message or any record data. Each entry also publishes an `ActiveSupport::Notifications` event, `degraded.reactiveadmin`, with `resource`, `action`, `kind` and `where` (plus `synthetic: true` for the doctor's own samples), and the response carries `X-Reactiveadmin-Degraded: <count>`. A cell that fails renders as an `error` node, not `empty`. For fixes in your admin code, run [`rake reactiveadmin:doctor`](doctor.md).
+Index, show, form and page responses list what they fell back to in a `degraded` array of `{kind, where, reason}`. A block that raises leaves its part of the page out instead of showing the model's defaults. A denial or a missing record raised in a block keeps its `403` or `404`. `where` is a structural path such as `index/column[title]` or `form/section[1]`, and `reason` names the exception class, never its message or any record data. Each entry also publishes an `ActiveSupport::Notifications` event, `degraded.reactiveadmin`, with `resource`, `action`, `kind` and `where` (plus `synthetic: true` for the doctor's own samples), and the response carries `X-Reactiveadmin-Degraded: <count>`. A cell that fails renders as an `error` node, not `empty`. For fixes in your admin code, run [`rake reactiveadmin:doctor`](doctor.md).
 
 ## Index
 
@@ -21,7 +21,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | Column `sortable` and `sort_key` | Supported (check) | The review found a 500 when sorting a block column whose symbol is a database column. The code now sorts on a copy of the column. Verify on your resources. |
 | `selectable_column`, `id_column`, `index_column` | Supported | The client derives row selection from batch actions. |
 | Cell block raises | Degraded | The cell renders as an `error` node and the response lists a `cell_failed` entry. The gem logs a warning. |
-| Index block raises | Degraded | Falls back to the default columns. The gem logs a warning. |
+| Index block raises | Degraded | The index shows no columns, and sorts and CSV exports that need them are refused. It never falls back to the model's columns, which could include ones the block left out. The response lists an `index_block_failed` entry and the gem logs a warning. |
 | `index as: :grid`, `:blog`, `:block`, or custom | Not supported | Ignored. The default table renders with no signal. |
 | Multiple index views (`?as=`) | Not supported | Only the default view is available. |
 | `actions do \|r\| item ... end` row items | Supported (check) | Rendered as row controls. |
@@ -55,7 +55,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | `as: :typeahead` or `:datalist` in forms | Supported | Uses `source:` and `_options`. |
 | Custom Formtastic inputs in `app/admin/inputs` | Degraded | Sent as a read-only HTML field. |
 | `form partial:` | Supported (check) | Formtastic inputs in the partial are typed fields. Other markup stays html. Raw inputs make the form non-submittable. See [Custom views](custom-views.md#form-partials). |
-| Form block raises | Degraded | Falls back to the default form. The gem logs a warning. |
+| Form block raises | Degraded | The form has no fields and can't be submitted: open it in the classic admin. The response lists a `form_block_failed` entry and the gem logs a warning. |
 | `render :new` or `:edit` after a failed write | Supported | Returns `422` with field errors, keyed by the name of the field that posts each attribute. A custom `create` can render `new` with its record in `@resource`. |
 | `def new` or `def edit` that calls `super { ... }` | Supported | The block runs before the form is described, so values it sets on `resource` are the form's defaults. A block that takes the format argument is skipped. |
 | Blank values | Same as classic | The server posts a null text-like or select field as `""`, as a browser would, and drops an unselected radio. Booleans, files and lists keep their types. |
@@ -66,6 +66,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | Construct | Status | Notes |
 | --- | --- | --- |
 | Attributes tables, panels, and tables | Supported | Typed `attributes_table`, `panel`, and `table` nodes. |
+| Show block raises | Degraded | The page shows no attributes, and `_value` serves none. The response lists a `show_block_failed` entry and the gem logs a warning. |
 | `tabs` and `columns` | Supported (check) | Typed `tabs` and `columns` nodes. A `column` keeps `span:`, `max_width:` and `min_width:` (plain lengths: px, rem, em or %). Columns sit side by side when the content area fits them. ActiveAdmin 4 removed both components. There the gem defines them (see [ActiveAdmin 4](#activeadmin-4)), unless your app already does. |
 | Layout classes, such as `flex`, `lg:flex-row`, `w-2/3`, `mt-4`, `font-bold`, and `text-muted` | Supported | A safelisted subset maps to typed hints (layout, width, spacing, text alignment, marks, tone). Other classes are ignored and reported. See [Layout classes and inline styles](doctor.md#layout-classes-and-inline-styles). |
 | Inline `style:` | Partly supported | Declarations that land exactly on the same vocabulary translate (`margin-top: 8px`, `text-align: center`, `display: flex; gap: 20px`). The rest are ignored and reported. |

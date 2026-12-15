@@ -22,6 +22,18 @@ module ReactiveAdmin
       nil
     end
 
+    LEFT_OUT = {"index" => "columns", "show" => "attributes", "form" => "fields"}.freeze
+
+    # A view block that raised: its class and first frame are kept, never its message. Errors the API
+    # answers itself (a denial, a missing record) are raised again.
+    def block_failed(error, resource, where)
+      raise error if ApiErrors.control_flow?(error)
+
+      left_out = LEFT_OUT.fetch(where)
+      Rails.logger.warn("[reactiveadmin] #{resource} #{where} block failed, #{left_out} left out: #{error.class} at #{error.backtrace&.first}")
+      record(kind: "#{where}_block_failed", where:, reason: "#{where.capitalize} block raised #{error.class}; #{left_out} left out")
+    end
+
     # Repeats within a response collapse into one entry; `reason` takes the count as `%d`.
     def tally(kind:, reason:, where: nil)
       collector = STATE[KEY] or return

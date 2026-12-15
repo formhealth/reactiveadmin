@@ -74,11 +74,9 @@ module ReactiveAdmin
       forms ? PageForms.recording(@view, @controller, &run) : run.call
       page.document_html
     rescue => e
-      Rails.logger.warn("[reactiveadmin] #{@config.resource_name} show block fell back to defaults: #{e.class} at #{e.backtrace&.first}")
-      Degradation.record(kind: :show_block_failed, where: "show", reason: "Show block raised #{e.class}; showing default attributes")
-      page = new_page
-      page.default_main_content
-      page.document_html
+      Degradation.block_failed(e, @config.resource_name, "show")
+      @view.reactiveadmin_attributes.clear
+      new_page.document_html
     end
 
     def new_page = Page.build_in(@controller.view_assigns, @view)
