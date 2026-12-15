@@ -1,5 +1,4 @@
 require "json"
-require "pathname"
 
 module ReactiveAdmin
   module Ui

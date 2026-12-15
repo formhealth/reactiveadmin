@@ -12,7 +12,7 @@ Thanks for helping. This repository has two halves that meet at one file:
 
 ## Set up
 
-You need Ruby 3.4 or later (`.ruby-version` pins the development version), Node.js 24 (`.nvmrc`), and pnpm 8.14.1 (`corepack enable`).
+You need Ruby 4.0 or later (`.ruby-version` pins the development version), Node.js 24 (`.nvmrc`), and pnpm 8.14.1 (`corepack enable`).
 
 ```sh
 pnpm install

@@ -15,7 +15,7 @@ Gem::Specification.new do |s|
     "bug_tracker_uri" => "#{s.homepage}/issues",
     "rubygems_mfa_required" => "true"
   }
-  s.required_ruby_version = ">= 3.4"
+  s.required_ruby_version = ">= 4.0"
   # vendor/client is the prebuilt React client (`rake package`); it is gitignored and absent from a plain checkout.
   # README.md, LICENSE and CHANGELOG.md live at the repository root; `rake package` copies them in (gitignored).
   s.files = Dir["{app,lib,openapi,vendor/client}/**/*", *%w[README.md LICENSE CHANGELOG.md]]

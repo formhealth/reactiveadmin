@@ -12,7 +12,7 @@ Version 0.3.0. This is early software: interfaces may change before 1.0. See the
 
 | Tool | Version |
 | --- | --- |
-| Ruby | 3.4 or later |
+| Ruby | 4.0 or later |
 | Rails | 8.1 or later |
 | ActiveAdmin | 3.5 or later in the 3.x line (ActiveAdmin 4 isn't supported yet) |
 | Node.js | 24, only to build the client from a source checkout (`.nvmrc`) |

@@ -4,7 +4,7 @@ ReactiveAdmin serves the ActiveAdmin resources in your Rails app as a JSON API, 
 
 ## Requirements
 
-- Ruby 3.4 or later.
+- Ruby 4.0 or later.
 - Rails 8.1 or later.
 - ActiveAdmin 3.5. ActiveAdmin 4 isn't supported yet.
 - Node.js 24 and pnpm only to build the client from source; the released gem ships it prebuilt.
