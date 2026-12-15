@@ -1,4 +1,4 @@
-// Shared by the story suite (vitest.setup.ts) and the end-to-end crawl (crawl/).
+// Shared by the story suite (vitestHooks.ts) and the end-to-end crawl (crawl/).
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 export const BLOCKING_IMPACTS = ['serious', 'critical']
 // Radix hides everything outside an open modal with aria-hidden while trapping focus, which axe can't see.

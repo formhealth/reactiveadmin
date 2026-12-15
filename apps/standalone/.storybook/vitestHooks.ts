@@ -1,10 +1,8 @@
-import { setProjectAnnotations } from '@storybook/react-vite'
 import axe from 'axe-core'
 import { toast } from 'sonner'
 import type { AfterEach, BeforeEach } from 'storybook/internal/types'
 import { commands, page } from 'vitest/browser'
 import { AXE_TAGS as TAGS, BLOCKING_IMPACTS as BLOCKING, FRAGMENT_RULES, MODAL_SIBLINGS } from './a11yConfig'
-import * as projectAnnotations from './preview'
 
 const THEME = import.meta.env.VITE_A11Y_THEME ?? 'light'
 const SKIP_AXE = import.meta.env.VITE_SKIP_AXE === '1'
@@ -29,7 +27,7 @@ const settle = (quietMs = 200, maxMs = 4000) =>
   })
 
 // Responsive stories declare their size in `parameters.viewportSize`; match it so layout-dependent plays find their controls.
-const viewport: BeforeEach = async ({ parameters }) => {
+export const viewport: BeforeEach = async ({ parameters }) => {
   const { width, height } = parameters.viewportSize
   await page.viewport(width, height)
 }
@@ -65,12 +63,10 @@ const audit: AfterEach = async ({ id, parameters }) => {
   if (failures.length) throw new Error(`a11y violations (${THEME} theme):\n${failures.join('\n')}`)
 }
 
-const a11y: AfterEach = async (context) => {
+export const a11y: AfterEach = async (context) => {
   try {
     if (!SKIP_AXE) await audit(context)
   } finally {
     await clearToasts()
   }
 }
-
-setProjectAnnotations([projectAnnotations, { beforeEach: viewport, afterEach: a11y }])
