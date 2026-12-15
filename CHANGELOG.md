@@ -2,24 +2,31 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
-## Unreleased
-
-### Removed
-
-- Ruby 3.4 support. The gem now requires Ruby 4.0 or later.
+## 0.4.0
 
 ### Added
 
 - `columns` keep ActiveAdmin's `column span:`, `max_width:` and `min_width:`: the `column` node carries `span`, `min_width_css` and `max_width_css`, and the client sizes each column in proportion to its span within those limits. They were dropped, and every column was the same width. On ActiveAdmin 3 the gem records the DSL arguments as data attributes on the column (a prepended `Column#build`) instead of reading them back from AA's inline CSS. Spans are reduced to their ratio and scaled down proportionally past 12.
 - ActiveAdmin 4 adapter: `columns` and `tabs`, which AA 4 removed, are defined by the gem (unless the host already defines them), so `columns do ... end` and `tabs do ... end` in admin files no longer fail. They render AA 3's markup, so the walker reads them as before.
 
+### Changed
+
+- Dependencies. In the packaged client: `@tanstack/react-table` 9, `radix-ui` 1.8.4, `react-router` 8.5.3, `dompurify` 3.5.0 and `tailwind-merge` 3.7.3. Development and CI only: `vite`, `msw`, `@vitest/browser-playwright`, `playwright`, `@types/*`, `puma`, `rack`, `websocket-driver` and `pg`, plus overrides for vulnerable `glob`, `minimatch` and `cross-spawn`.
+
+### Removed
+
+- Ruby 3.4 support. The gem now requires Ruby 4.0 or later.
+
 ### Fixed
 
-- A failed `index`, `show` or `form` block no longer falls back to the model's defaults, which could expose columns, attributes or fields the block left out. The index shows no columns (so a sort or an API CSV export that needs them is refused, even without `strict_defaults`), the show page no attributes (and `_value` serves none), and the form no fields and can't be submitted. The degraded reason says what was left out. A denial or missing record raised in a block, including a Pundit one or one wrapped in a template error, now keeps its `403` or `404` instead of being swallowed. Closes #8.
 - `columns` go side by side by the width of the content area instead of the viewport, so the nav rail no longer squeezes them: two columns from 48rem, three from 64rem, more from 80rem.
 - Attributes tables size the label column to the longest label (up to 12rem) and stack labels over values when the panel is narrow, so values no longer collapse in a side column.
 - Tables in show panels (`table_for`) wrap long cells instead of keeping every cell on one line, so they no longer scroll sideways in a card or widen their column. Index tables are unchanged.
 - Each tab group on a page keeps its own query param (`?tab=` for the first, then `?tab2=`, ...), so choosing a tab in one group no longer resets the others or switches tabs with the same title.
+
+### Security
+
+- A failed `index`, `show` or `form` block no longer falls back to the model's defaults, which could expose columns, attributes or fields the block left out. The index shows no columns (so a sort or an API CSV export that needs them is refused, even without `strict_defaults`), the show page no attributes (and `_value` serves none), and the form no fields and can't be submitted. The degraded reason says what was left out. A denial or missing record raised in a block, including a Pundit one or one wrapped in a template error, now keeps its `403` or `404` instead of being swallowed. Closes #8.
 
 ## 0.3.0
 
