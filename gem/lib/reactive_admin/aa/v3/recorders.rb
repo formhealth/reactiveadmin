@@ -11,7 +11,27 @@ module ReactiveAdmin
           # Everything rendered into the context so far.
           def document_html = arbre_context.to_s
 
+          # An element built straight into the document runs through `top_level_element`, which a
+          # recorder overrides to handle that element failing on its own.
+          def insert_tag(klass, *args, &)
+            return super unless current_arbre_element.equal?(arbre_context)
+
+            top_level_element(klass) { restoring_open_elements { super } }
+          end
+
           private
+
+          def top_level_element(_klass) = yield
+
+          # Arbre pops the elements it was building only when their blocks return, so a raise leaves them open.
+          def restoring_open_elements
+            open = arbre_context.instance_variable_get(:@_current_arbre_element_buffer)
+            depth = open.size
+            yield
+          rescue
+            open.pop(open.size - depth)
+            raise
+          end
 
           def add_tag(klass, *args, &) = insert_tag(klass, *args, &)
 

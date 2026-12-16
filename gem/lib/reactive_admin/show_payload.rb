@@ -2,6 +2,8 @@ module ReactiveAdmin
   class ShowPayload
     # Arbre context mirroring ActiveAdmin::Views::Pages::Show#attributes_table.
     class Page < AA.page_element_base
+      FAILED = {type: "error", label: "Couldn't display this section", section: true}.freeze
+
       def attributes_table(*args, &block)
         options = args.extract_options!
         title = if options.key?(:title)
@@ -19,6 +21,26 @@ module ReactiveAdmin
         columns = ImplicitDefaults.columns(active_admin_config, where: "show")
         helpers.reactiveadmin_implicit_text = ImplicitDefaults.text_columns(active_admin_config)
         attributes_table(*columns, &) if columns.any?
+      end
+
+      private
+
+      # Each top-level element (a panel, `columns`, `tabs`) fails on its own, as index cells and form
+      # sections do: a placeholder takes its place and the attributes it recorded are dropped, so
+      # `_value` serves only what rendered. A raise outside any element still fails the whole block.
+      def top_level_element(klass)
+        position = (@top_level_count = @top_level_count.to_i + 1)
+        attributes = helpers.reactiveadmin_attributes.dup
+        yield
+      rescue => e
+        raise if ApiErrors.control_flow?(e)
+
+        helpers.reactiveadmin_attributes.replace(attributes)
+        name = klass.name.demodulize.underscore
+        Rails.logger.warn("[reactiveadmin] #{active_admin_config.resource_name} show #{name} failed: #{e.class} at #{e.backtrace&.first}")
+        Degradation.record(kind: :panel_failed, where: "show/#{name}[#{position}]", reason: "Section raised #{e.class}; left out")
+        text_node NodeRegistry.marker(FAILED)
+        @top_level_count = position
       end
     end
 

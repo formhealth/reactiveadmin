@@ -83,13 +83,14 @@ RSpec.describe "degraded signal", type: :request do
   end
 
   describe "show" do
-    it "records a failing show block and leaves its attributes out" do
+    it "records a failing top-level section and leaves its attributes out" do
       first_call_raises(ReactiveAdmin::ShowPayload::Page, :attributes_table)
 
       api_get("/api/admin/posts/#{first_post.id}", schema: "ShowResponse")
 
-      expect(entry("show_block_failed")).to include("where" => "show", "reason" => "Show block raised RuntimeError; attributes left out")
+      expect(entry("panel_failed")).to include("where" => "show/tabs[1]", "reason" => "Section raised RuntimeError; left out")
       expect(nodes_of(json["layout"], "attributes_table")).to be_empty
+      expect(nodes_of(json["layout"], "panel").pluck("title")).to include("Info")
     end
 
     it "counts html fallback nodes in one entry per response" do

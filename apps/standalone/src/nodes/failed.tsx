@@ -3,10 +3,13 @@ import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { NodeChip } from '@/boundaries/NodeBoundary'
 import type { NodeProps } from './Node'
 
 // A value the server tried to render and couldn't. Distinct from `empty`, which means there is nothing to show.
+// `section` marks a whole show-page section that failed, shown like a section the client couldn't render.
 export function ErrorNode({ node }: NodeProps) {
+  if (node.section) return <NodeChip />
   return (
     <Tooltip>
       <TooltipTrigger asChild>
