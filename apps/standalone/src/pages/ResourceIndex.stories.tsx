@@ -200,3 +200,32 @@ export const NavigateToAnotherResource: Story = {
     await expect(canvas.queryAllByRole('button', { name: /^Actions for/ })).toHaveLength(0)
   },
 }
+
+// A controller that sets `params[:q] ||= { publication_status_eq: 'rejected' }` in its `index`: the URL carries no
+// filter, but the response says which one it applied.
+const requested: string[] = []
+const withDefault: IndexResponse = { ...emptyList, meta: { ...emptyList.meta, q: { publication_status_eq: 'rejected' } } }
+
+export const ControllerDefaultFilter: Story = {
+  parameters: respondWith(http.get(LIST, () => HttpResponse.json(withDefault))),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole('button', { name: /^Publication Status is Rejected/ })).toBeVisible()
+  },
+}
+
+export const ClearControllerDefaultFilter: Story = {
+  parameters: respondWith(
+    http.get(LIST, ({ request }) => {
+      const url = new URL(request.url)
+      requested.push(url.search)
+      return HttpResponse.json(url.searchParams.has('q[publication_status_eq]') ? emptyList : withDefault)
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: /^Publication Status is Rejected/ })).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove Publication Status filter' }))
+    await waitFor(() => expect(requested.at(-1)).toContain('q%5Bpublication_status_eq%5D='))
+    await waitFor(() => expect(canvas.queryByRole('button', { name: /^Publication Status is/ })).toBeNull())
+  },
+}

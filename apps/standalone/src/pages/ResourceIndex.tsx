@@ -24,6 +24,7 @@ import { useBatchAction } from '@/hooks/useBatchAction'
 import { useHotkeys } from '@/hooks/useHotkeys'
 import { useIndex } from '@/hooks/useIndex'
 import { useListState } from '@/hooks/useListState'
+import { useAppliedFilters } from '@/hooks/useAppliedFilters'
 import { useIsWide } from '@/hooks/useMediaQuery'
 import { useDocumentTitle, useMapClassic, useResourceMeta, useResourceSummary, useSite } from '@/hooks/useManifest'
 import { useRowCursor } from '@/hooks/useRowCursor'
@@ -103,7 +104,7 @@ export function ResourceIndex() {
 
   // The server answers 400 to filters the resource doesn't declare (classic links carry arbitrary q[...]), so they
   // come off the URL before the list is asked for.
-  const unknown = useMemo(() => (meta ? undeclared(list.q, meta.filters) : []), [meta, list.q])
+  const unknown = useMemo(() => (meta ? undeclared(list.params.q ?? {}, meta.filters) : []), [meta, list.params.q])
   const hasQuery = Object.keys(list.q).length > 0
   const { dropKeys } = list
   useEffect(() => {
@@ -112,6 +113,7 @@ export function ResourceIndex() {
 
   const { data, error, isPlaceholderData, refetch } = useIndex(resource, list.params, !forbidden && (!hasQuery || !!meta) && unknown.length === 0)
 
+  const applied = useAppliedFilters(list, data?.meta.q)
   const rows = data?.rows ?? []
   const cursor = useRowCursor(
     rows.map((row) => row.id),
@@ -172,7 +174,7 @@ export function ResourceIndex() {
 
   const scopes = data?.meta.scopes ?? meta?.scopes ?? []
   const currentScope = list.scope ?? data?.meta.current_scope ?? meta?.default_scope ?? scopes[0]?.id
-  const filtered = Object.keys(list.q).length > 0
+  const filtered = Object.keys(applied.q).length > 0
   const view = data?.meta.view ?? 'table'
   const views = meta?.index_views ?? []
   const defaults = data?.meta.default_row_actions !== false
@@ -223,7 +225,7 @@ export function ResourceIndex() {
         {scopes.length > 0 && <ScopeTabs scopes={scopes} current={currentScope} onChange={(scope) => list.setParam('scope', scope)} />}
 
         {meta && meta.filters.length > 0 && (
-          <FilterBar filters={meta.filters} q={list.q} setQ={list.setQ} clearAll={list.clearFilters} />
+          <FilterBar filters={meta.filters} q={applied.q} setQ={applied.setQ} clearAll={applied.clearAll} />
         )}
 
         {selection.ids.size > 0 && (
@@ -236,7 +238,7 @@ export function ResourceIndex() {
           filtered ? (
             <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed bg-card p-8">
               <p className="text-base">No {label.toLowerCase()} match these filters</p>
-              <Button variant="outline" onClick={list.clearFilters}>
+              <Button variant="outline" onClick={applied.clearAll}>
                 Clear filters
               </Button>
             </div>

@@ -221,8 +221,21 @@ module ReactiveAdmin
         has_next_page: next_page?(records, counted),
         scopes: scopes,
         current_scope: AA.current_scope(@controller)&.id,
-        order: @controller.params[:order]
+        order: @controller.params[:order],
+        **applied_query&.then { {q: it} }.to_h
       }.merge(view_meta(recorder))
+    end
+
+    # The filters in effect, including defaults the controller set in its own `index`, which the
+    # client's URL doesn't carry. Only declared filters are echoed; blanks filter nothing.
+    def applied_query
+      query = @controller.params[:q]
+      query = query.to_unsafe_h if query.respond_to?(:to_unsafe_h)
+      return unless query.is_a?(Hash)
+
+      bases = RansackGuard.bases(@config, @view)
+      applied = query.to_h { |key, value| [key.to_s, value.is_a?(Array) ? value.map(&:to_s).compact_blank : value.to_s] }
+      applied.select { |key, value| value.present? && RansackGuard.allowed?(bases, key) }.presence
     end
 
     def view_meta(recorder)

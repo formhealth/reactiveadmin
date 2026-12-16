@@ -12,6 +12,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { IndexMetaBlankSlate } from './indexMetaBlankSlate';
+import type { IndexMetaQ } from './indexMetaQ';
 import type { IndexMetaView } from './indexMetaView';
 import type { Scope } from './scope';
 import type { Sidebar } from './sidebar';
@@ -29,6 +30,8 @@ export interface IndexMeta {
   current_scope?: string | null;
   /** @nullable */
   order?: string | null;
+  /** The declared filters in effect, as `q` params, including defaults the controller set in its own `index` that the request didn't send. Absent when none. A blank `q[param]` in the request clears such a default. */
+  q?: IndexMetaQ;
   /** AA index_name of the presenter in effect */
   as?: string;
   /** table: columns and cells. Others: Row.layout per record (custom IndexAs classes arrive as block). */

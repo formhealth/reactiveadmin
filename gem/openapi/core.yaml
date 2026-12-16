@@ -1459,6 +1459,13 @@ components:
           items: { $ref: "#/components/schemas/Scope" }
         current_scope: { type: string, nullable: true }
         order: { type: string, nullable: true }
+        q:
+          type: object
+          description: "The declared filters in effect, as `q` params, including defaults the controller set in its own `index` that the request didn't send. Absent when none. A blank `q[param]` in the request clears such a default."
+          additionalProperties:
+            oneOf:
+              - { type: string }
+              - { type: array, items: { type: string } }
         as: { type: string, description: "AA index_name of the presenter in effect" }
         view:
           type: string

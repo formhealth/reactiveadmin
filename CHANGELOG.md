@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
+## Unreleased
+
+### Fixed
+
+- Filters a controller sets in its own `index` (`params[:q] ||= {...}`) show as chips. The index response's `meta.q` lists the declared filters in effect, and the client merges them with the URL's. Removing such a chip, or Clear all, sends the param blank, so the default isn't applied again. The list used to look unfiltered.
+
 ## 0.5.0
 
 ### Changed

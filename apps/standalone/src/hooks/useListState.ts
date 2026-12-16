@@ -4,7 +4,8 @@ import type { ListQuery, Query } from '@/lib/list'
 
 const Q_KEY = /^q\[([^\]]+)\](\[\])?$/
 
-export type QChanges = Record<string, string | string[] | undefined>
+// `null` sends the param blank, which clears a default the controller would otherwise apply.
+export type QChanges = Record<string, string | string[] | undefined | null>
 
 // The URL search params are the single source of truth for list state.
 export function useListState() {
@@ -12,13 +13,15 @@ export function useListState() {
 
   const state = useMemo(() => {
     const q: Query = {}
+    const cleared: string[] = []
     sp.forEach((value, key) => {
       const [, param, many] = Q_KEY.exec(key) ?? []
+      if (param && !value && !many) cleared.push(param)
       if (!param || !value) return
       q[param] = many ? [...(Array.isArray(q[param]) ? q[param] : []), value] : value
     })
     const num = (key: string) => Number(sp.get(key)) || undefined
-    return { q, scope: sp.get('scope') ?? undefined, order: sp.get('order') ?? undefined, page: num('page'), perPage: num('per_page'), as: sp.get('as') ?? undefined }
+    return { q, cleared, scope: sp.get('scope') ?? undefined, order: sp.get('order') ?? undefined, page: num('page'), perPage: num('per_page'), as: sp.get('as') ?? undefined }
   }, [sp])
 
   const update = useCallback(
@@ -42,7 +45,7 @@ export function useListState() {
           next.delete(`q[${param}]`)
           next.delete(`q[${param}][]`)
           if (Array.isArray(value)) value.forEach((v) => next.append(`q[${param}][]`, v))
-          else if (value) next.set(`q[${param}]`, value)
+          else if (value || value === null) next.set(`q[${param}]`, value ?? '')
         }
       }, { replace }),
     [update],
@@ -70,21 +73,25 @@ export function useListState() {
   )
 
   const clearFilters = useCallback(
-    () =>
+    (defaults: string[] = []) =>
       update((next) => {
         for (const key of [...next.keys()]) if (Q_KEY.test(key)) next.delete(key)
+        for (const param of defaults) next.set(`q[${param}]`, '')
       }),
     [update],
   )
 
-  const params: ListQuery = {
-    q: state.q,
-    scope: state.scope,
-    order: state.order,
-    page: state.page,
-    per_page: state.perPage,
-    as: state.as,
-  }
+  const params: ListQuery = useMemo(
+    () => ({
+      q: { ...Object.fromEntries(state.cleared.map((param) => [param, ''])), ...state.q },
+      scope: state.scope,
+      order: state.order,
+      page: state.page,
+      per_page: state.perPage,
+      as: state.as,
+    }),
+    [state],
+  )
 
   return { ...state, params, setQ, setParam, clearFilters, dropKeys }
 }

@@ -42,6 +42,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | Undeclared `q[...]` predicates | Supported | Rejected with `400` and code `invalid`. The API honors declared filters only. |
 | Custom ransackers | Supported | Used for type inference. |
 | "Current filters" sidebar | Replaced | The client shows applied filters as chips. Each chip opens to edit its operator and value, and has a remove button. **Add filter** lists every declared filter. |
+| Default filters set in a controller (`params[:q] ||= {...}` in `def index`) | Supported | The index response echoes the declared filters in effect as `meta.q`, and the client shows them as chips. Removing one sends `q[param]=` blank, so `||=` doesn't apply the default again. |
 
 ## Forms and writes
 
