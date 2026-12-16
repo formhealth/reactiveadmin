@@ -4,11 +4,12 @@ module ReactiveAdmin
     include HtmlRich
 
     VARIANTS = {
-      success: %w[yes ok success completed],
-      warning: %w[warning pending hold],
-      danger: %w[error no failed danger],
-      info: %w[info]
+      success: %w[yes ok success completed complete active enabled approved accepted published paid done passed verified confirmed delivered resolved],
+      warning: %w[warning pending hold in_progress processing scheduled review overdue],
+      danger: %w[error no failed failure danger rejected declined cancelled canceled expired blocked suspended],
+      info: %w[info new open submitted]
     }.freeze
+    QUALIFIERS = %w[not no non never partially].freeze
     BOX_TAGS = %w[div span p section].freeze
     SAFE_SCHEMES = %w[http https mailto tel].freeze
     TOOLBAR_TAGS = %w[div section].freeze
@@ -174,10 +175,16 @@ module ReactiveAdmin
       {type: "text", text: string} unless string.empty?
     end
 
+    # AA 3 puts the underscored status in a class, AA 4 in data-status, which wins over any `class:` words.
+    # A multi-word status ("review_failed") falls back to its last word unless it is qualified ("not_approved").
+    # A nil status is "unset" (plus "no" on AA 3) and stays neutral.
     def status(el)
-      classes = el.classes
-      variant = VARIANTS.find { |_, names| (names & classes).any? }&.first || :neutral
-      {type: "status", label: el.text.strip, variant: variant.to_s}
+      words = [el["data-status"], *el.classes].compact.map(&:downcase)
+      return {type: "status", label: el.text.strip, variant: "neutral"} if words.include?("unset")
+
+      last_words = words.map { it.split("_") }.filter_map { |parts| parts.last if parts.size > 1 && !parts.intersect?(QUALIFIERS) }
+      variant = (words + last_words).lazy.filter_map { |w| VARIANTS.find { |_, names| names.include?(w) }&.first }.first
+      {type: "status", label: el.text.strip, variant: (variant || :neutral).to_s}
     end
 
     def link(el)
