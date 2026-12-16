@@ -121,11 +121,11 @@ export const XWithoutBatchActionsDoesNothing: Story = {
   },
 }
 
-export const SlashFocusesFilter: Story = {
+export const SlashOpensFilterList: Story = {
   play: async ({ canvasElement }) => {
     await loaded(canvasElement)
     await userEvent.keyboard('/')
-    await expect(canvasElement.querySelector('#filters')).toContainElement(document.activeElement as HTMLElement)
+    await expect(await within(document.body).findByPlaceholderText('Filter by…')).toHaveFocus()
   },
 }
 
@@ -148,7 +148,7 @@ export const KeysIgnoredWhileTyping: Story = {
     await expect(input).toHaveFocus()
     await expect(input).toHaveValue('jjkx?')
     await expect(canvasElement.querySelector('[data-cursor]')).toBeNull()
-    await expect(screen.queryByRole('dialog')).toBeNull()
+    await expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull()
   },
 }
 
@@ -354,7 +354,7 @@ export const HelpListsIndexShortcuts: Story = {
     await loaded(canvasElement)
     await userEvent.keyboard('?')
     const dialog = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })
-    for (const label of ['Open the command palette', 'Show keyboard shortcuts', 'Focus the filters', 'Move to the next row', 'Move to the previous row', 'Open the current row', 'Select the current row'])
+    for (const label of ['Open the command palette', 'Show keyboard shortcuts', 'Add a filter', 'Move to the next row', 'Move to the previous row', 'Open the current row', 'Select the current row'])
       await expect(within(dialog).getByText(label)).toBeVisible()
     await expect(dialog.querySelectorAll('kbd')).toHaveLength(9)
   },
@@ -370,7 +370,7 @@ export const HelpOmitsMissingControls: Story = {
     const dialog = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })
     await expect(within(dialog).getByText('Move to the next row')).toBeVisible()
     await expect(within(dialog).queryByText('Select the current row')).toBeNull()
-    await expect(within(dialog).queryByText('Focus the filters')).toBeNull()
+    await expect(within(dialog).queryByText('Add a filter')).toBeNull()
   },
 }
 

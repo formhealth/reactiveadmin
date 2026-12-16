@@ -13,7 +13,7 @@ import { useIdMode } from './context'
 import type { NodeProps } from './Node'
 
 const refPath = ({ resource, id }: RefData) => `/${resource}/${id}`
-const linkClass = 'underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground'
+const linkClass = 'text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary'
 
 export const Empty = () => <span className="text-muted-foreground">—</span>
 

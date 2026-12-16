@@ -113,7 +113,7 @@ function FormEditor({ mode, response, summary, carry, onRebase }: EditorProps) {
       <DegradedNotice degraded={response.degraded} classicHref={form.classicHref} />
 
       <RecordForm form={form} onSubmit={(event) => form.submit((entries) => saveRecord(response, entries), onSaved)(event)}>
-        <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-5 flex items-center justify-between gap-3 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+        <div className="sticky bottom-0 z-20 -mx-4 mt-2 -mb-5 flex items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:-mx-6 sm:px-6">
           <FormStatus form={form} />
           <div className="flex items-center gap-2">
             <Button asChild variant="outline">

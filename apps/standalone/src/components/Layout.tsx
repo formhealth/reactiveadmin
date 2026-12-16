@@ -108,12 +108,12 @@ export function Layout() {
   return (
     <div className="flex min-h-screen">
       {showRail && (
-        <aside className="sticky top-0 h-screen w-72 shrink-0 border-r bg-sidebar text-sidebar-foreground">
+        <aside className="sticky top-0 h-screen w-72 shrink-0 border-r bg-background text-sidebar-foreground">
           {sidebar({ onCollapse: () => setRailOpen(false) })}
         </aside>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-card">
         {isDemo && <DemoBanner />}
         {!showRail && (
           <div className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-3">

@@ -39,10 +39,10 @@ export const Default: Story = {}
 
 export const Tablet: Story = { parameters: { viewportSize: { width: 900, height: 900 } } }
 
-export const FiltersSheetOpen: Story = {
+export const FilterListOpen: Story = {
   parameters: { route: '/posts?q[publication_status_eq]=rejected', viewportSize: { width: 900, height: 700 } },
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: /Filters/ }))
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Add filter' }))
   },
 }
 
