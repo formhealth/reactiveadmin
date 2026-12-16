@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Filter } from '@/api/generated/model'
 import type { Query } from '@/lib/list'
 import { filters as postFilters } from '@/mocks/fixtures'
@@ -197,6 +197,65 @@ export const ClearAll: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Clear all' }))
     await expect(query(canvasElement)).toEqual({})
     await expect(within(canvasElement).getByRole('button', { name: 'Filter' })).toBeVisible()
+  },
+}
+
+export const TypedValueKeptOnClose: Story = {
+  args: { filters: [byName('author_id')] },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Filter' }))
+    await userEvent.click(await body().findByRole('option', { name: /Author ID/ }))
+    await userEvent.type(await body().findByRole('textbox', { name: 'Author ID value' }), '104')
+    await userEvent.keyboard('{Escape}')
+    await expect(query(canvasElement)).toEqual({ author_id_eq: '104' })
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Author ID equals 104' })).toHaveFocus())
+  },
+}
+
+export const BothBoundsKept: Story = {
+  args: { filters: [numberFilter], initial: { views_gteq: '2', views_lteq: '9' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Views greater or equal 2, less or equal 9' }))
+    const input = await body().findByRole('spinbutton', { name: 'Views value' })
+    await userEvent.clear(input)
+    await userEvent.type(input, '3{Enter}')
+    await expect(query(canvasElement)).toEqual({ views_gteq: '3', views_lteq: '9' })
+  },
+}
+
+export const HalfPickedRangeKeepsStart: Story = {
+  args: { filters: [byName('published_on')], initial: { published_on_gteq: '2026-09-08', published_on_lteq: '2026-09-24' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Published On between/ }))
+    await userEvent.click(await body().findByRole('button', { name: /15 September 2026/ }))
+    await userEvent.keyboard('{Escape}')
+    await expect(query(canvasElement)).toEqual({ published_on_gteq: '2026-09-15' })
+  },
+}
+
+export const EmptyChipGoesAwayFocusKept: Story = {
+  args: { filters: allFilters },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Filter' }))
+    await userEvent.click(await body().findByRole('option', { name: /Author ID/ }))
+    await userEvent.keyboard('{Escape}')
+    await expect(canvas.queryByRole('button', { name: /^Author ID/ })).toBeNull()
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Filter' })).toHaveFocus())
+  },
+}
+
+export const RemoveMovesFocus: Story = {
+  args: { filters: allFilters, initial: { editor_id_eq: '2' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove Editor filter' }))
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Filter' })).toHaveFocus())
   },
 }
 

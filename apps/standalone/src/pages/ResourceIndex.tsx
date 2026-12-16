@@ -223,7 +223,7 @@ export function ResourceIndex() {
         {scopes.length > 0 && <ScopeTabs scopes={scopes} current={currentScope} onChange={(scope) => list.setParam('scope', scope)} />}
 
         {meta && meta.filters.length > 0 && (
-          <FilterBar filters={meta.filters} q={list.q} setQ={list.setQ} clearAll={list.clearFilters}  />
+          <FilterBar filters={meta.filters} q={list.q} setQ={list.setQ} clearAll={list.clearFilters} />
         )}
 
         {selection.ids.size > 0 && (

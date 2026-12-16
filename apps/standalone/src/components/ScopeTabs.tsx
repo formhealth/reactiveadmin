@@ -40,12 +40,12 @@ export function ScopeTabs({ scopes, current, onChange }: ScopeTabsProps) {
     )
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b">
+    <div className="flex items-center gap-x-6 overflow-x-auto border-b">
       {runsOf(scopes).map(({ group, scopes: run }, i) => (
-        <div key={`${group}-${i}`} className="flex items-center gap-2">
+        <div key={`${group}-${i}`} className="flex shrink-0 items-center gap-2">
           {group && <span aria-hidden className="text-sm text-muted-foreground">{humanize(group)}</span>}
           <Tabs value={run.some((scope) => scope.id === current) ? current : ''} onValueChange={onChange}>
-            <TabsList variant="line" aria-label={group ? humanize(group) : 'Scopes'} className="h-9 flex-wrap gap-4 p-0">
+            <TabsList variant="line" aria-label={group ? humanize(group) : 'Scopes'} className="h-10 gap-5 p-0">
               {run.map((scope) => (
                 <TabsTrigger key={scope.id} value={scope.id} aria-controls={undefined} className="flex-none px-0.5 data-active:text-primary after:bg-primary group-data-horizontal/tabs:after:bottom-0">
                   {scope.name}
