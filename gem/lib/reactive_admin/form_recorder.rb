@@ -38,9 +38,11 @@ module ReactiveAdmin
     def actions(*, &block)
       return unless block
 
-      holder = add_holder do
-        block.arity.zero? ? block.call : block.call(self)
-        nil
+      holder = restoring_open_elements do
+        add_holder do
+          block.arity.zero? ? block.call : block.call(self)
+          nil
+        end
       end
       detach(holder)
     rescue => e
@@ -131,7 +133,7 @@ module ReactiveAdmin
 
     # A block that can't run here (it may need a parent record or params) costs its own section, not the form.
     def guard(label)
-      yield
+      restoring_open_elements { yield }
     rescue => e
       Rails.logger.warn("[reactiveadmin] #{@schema.config.resource_name} #{label} section unavailable: #{e.class} at #{e.backtrace&.first}")
       @schema.unsupported!(:section_failed)

@@ -37,7 +37,7 @@ module ReactiveAdmin
       def documents(items)
         items.filter_map do |item|
           yield(item).call
-        rescue => e
+        rescue StandardError, SystemStackError => e
           Degradation.record(kind: :openapi_document_dropped, where: "openapi/#{item.try(:name) || item[:key]}", reason: "Document raised #{e.class}; left out")
           nil
         end
