@@ -20,12 +20,15 @@ export const fullPath = ({ path, label }: Pick<MenuLeaf, 'path' | 'label'>) => [
 
 const goesSomewhere = (item: MenuItem) => item.resource || item.page || item.url
 
-// Drops leaves that go nowhere and groups left empty.
+// Drops leaves that go nowhere and groups left empty. A parent that is itself a resource or page (classic links the
+// label and drops the children down) becomes a group that leads with the item, so it stays one click away.
 export const pruneMenu = (items: MenuItem[]): MenuItem[] =>
   items.flatMap((item) => {
     if (item.children.length === 0) return goesSomewhere(item) ? [item] : []
-    const children = pruneMenu(item.children)
-    return children.length ? [{ ...item, children }] : []
+    const self = goesSomewhere(item) ? [{ ...item, id: `${item.id}/self`, icon: null, children: [] }] : []
+    const children = [...self, ...pruneMenu(item.children)]
+    if (!children.length) return []
+    return [self.length ? { ...item, kind: 'group' as const, resource: null, page: null, url: null, api_denied: undefined, children } : { ...item, children }]
   })
 
 const entry = (item: MenuItem, path: string[]): MenuLeaf => ({
