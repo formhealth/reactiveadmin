@@ -2,7 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
-## Unreleased
+## 0.6.1
+
+### Changed
+
+- Dependencies. In the packaged client: `dompurify` 3.5.1 and `@fontsource-variable/ibm-plex-sans` 5.3.1. Development and CI only: `vitest`, `@vitest/browser`, `axe-core` and `oxlint`.
 
 ### Fixed
 
