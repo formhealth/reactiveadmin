@@ -249,7 +249,7 @@ A form the API can't post faithfully is marked `submittable: false` in its `Form
 - an input has no typed control and renders as html,
 - a form block, a section, or a `form partial:` raises.
 
-Clients should disable Save for these forms. A write to one returns `422` with code `unsupported`. The exception is a form partial, or a record that a custom `new` built: their writes go through unless the form holds raw inputs.
+Clients should disable Save for these forms. A write to one returns `422` with code `unsupported`. The exception is a form partial, or a record that a custom `new` built, where a section or input failed: their writes go through unless the form holds raw inputs or the partial itself failed to render. A denial or a missing record raised while describing the form keeps its `403` or `404`.
 
 ## Frames and embeds
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
+## Unreleased
+
+### Fixed
+
+- A denial or a missing record raised in a `form partial:` or in a form inside a show block keeps its `403` or `404`. It was answered as a degraded `200` with the form shown empty or framed.
+- A `form partial:` that raises while rendering refuses create and update, including through a stand-in record. It used to accept writes checked by `permit_params` alone. A partial that reads instance variables only a custom `new` sets now fails on writes: set them in a `before_action`.
+
 ## 0.5.0
 
 ### Changed

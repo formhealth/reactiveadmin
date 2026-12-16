@@ -98,7 +98,7 @@ The rules:
 
 ## Form partials
 
-A `form partial:` in a resource's form renders as a custom template does. Its Formtastic inputs are recorded as typed fields, and the rest of the partial stays as html around them. The form is submittable, so Save works, unless the partial holds raw inputs or fails to render. In those cases the response sets `submittable: false`. See [Security](security.md#forms-that-cant-be-submitted).
+A `form partial:` in a resource's form renders as a custom template does. Its Formtastic inputs are recorded as typed fields, and the rest of the partial stays as html around them. The form is submittable, so Save works, unless the partial holds raw inputs or fails to render. In those cases the response sets `submittable: false`, and a write returns `422`. A partial renders again on each write, so set any instance variables it reads in a `before_action`, not only in `new`. See [Security](security.md#forms-that-cant-be-submitted).
 
 ## Content in a form
 

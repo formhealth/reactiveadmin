@@ -70,6 +70,8 @@ module ReactiveAdmin
         @recorded << Recorded.new(response, @last_choices)
         NodeRegistry.marker({type: "form", form: response})
       rescue => e
+        raise if ApiErrors.control_flow?(e)
+
         Rails.logger.warn("[reactiveadmin] #{@config.resource_name} form not recordable: #{e.class} at #{e.backtrace&.first}")
         Degradation.record(kind: :page_form_failed, where: Degradation.where, reason: "A form raised #{e.class} while recording; shown in a classic frame")
         nil

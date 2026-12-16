@@ -68,14 +68,14 @@ module ReactiveAdmin
 
     def reset_prepared_record = AA.reset_resource_ivar(self)
 
-    # A partial renders only where its controller's `new` set up the ivars it needs, and a record built
-    # as the plain resource class lacks what a custom `new` gave it. Failures there say nothing about
-    # the form, so only raw inputs, which show regardless, refuse the write.
+    # A record built as the plain resource class lacks what a custom `new` gave it, so a section or
+    # input that fails there says nothing about the form. A partial that failed to render left no
+    # fields to normalize the write against, so it refuses like raw inputs do.
     def writable?(schema)
       return true if schema.submittable?
       return false unless schema.partial? || @reactiveadmin_stand_in_record
 
-      (schema.unsupported_kinds - [:partial_failed, :section_failed, :input_degraded]).empty?
+      (schema.unsupported_kinds - [:section_failed, :input_degraded]).empty?
     end
 
     # Browsers don't post disabled inputs, so a client that does is submitting what the form withheld.
@@ -105,7 +105,7 @@ module ReactiveAdmin
       (nested ? root : path.inject(root) { |memo, key| memo.try(:[], key) }).try(:delete, leaf)
     end
 
-    # A custom create may build a different class than the resource's (AdhocPlan for AppointmentPlan),
+    # A custom create may build a different class than the resource's (a subclass, say),
     # so assigning the submitted params to a plain one can fail.
     def write_record
       FormPayload.record_for(self)
