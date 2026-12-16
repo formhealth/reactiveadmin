@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 import type { MenuItem } from '@/api/generated/model'
 import { menu } from '@/mocks/fixtures'
 import { MenuTree } from './MenuTree'
@@ -102,3 +102,21 @@ export const GroupOverviewActive: Story = {
 export const Collapsed: Story = { parameters: { route: '/', storage: { 'ra:menu:open': [] } } }
 
 export const Dark: Story = { globals: { theme: 'dark' }, parameters: { storage: { 'ra:menu:open': ['editorial'] } } }
+
+// A resource or page that other items nest under leads its own group, so it keeps a link as classic's label does.
+export const ParentThatIsAPage: Story = {
+  args: {
+    items: [
+      { id: 'dashboard', label: 'Dashboard', page: 'dashboard', children: [{ id: 'dev', label: 'Dev', page: 'dev', children: [] }] },
+      { id: 'authors', label: 'Authors', resource: 'authors', children: [leaf('teams', 'Teams')] },
+    ],
+  },
+  parameters: { route: '/authors' },
+  play: async ({ canvasElement }) => {
+    const tree = within(canvasElement)
+    await expect(await tree.findByRole('treeitem', { name: 'Authors', current: 'page' })).toHaveAttribute('href', '/authors')
+    await expect(tree.getByRole('treeitem', { name: 'Teams' })).toHaveAttribute('href', '/teams')
+    await userEvent.click(tree.getByRole('treeitem', { name: 'Dashboard', expanded: false }))
+    await expect(tree.getAllByRole('treeitem', { name: 'Dashboard' }).find((el) => el.tagName === 'A')).toHaveAttribute('href', '/dashboard')
+  },
+}
