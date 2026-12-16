@@ -6,7 +6,7 @@ module ReactiveAdmin
   module NodeRegistry
     CLASS_NAME = "reactiveadmin-node".freeze
     LEGACY_CLASS_NAME = "reactiveadmin-json".freeze
-    ALLOWED_TYPES = %w[json text empty form].freeze
+    ALLOWED_TYPES = %w[json text empty form error].freeze
     KEY = :reactiveadmin_node_registry
     STATE = ActiveSupport::IsolatedExecutionState
 

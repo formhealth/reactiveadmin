@@ -85,3 +85,26 @@ export const CustomPage: StoryObj<typeof PageView> = {
   render: () => <PageView />,
   parameters: { routePath: 'pages/:page', route: '/pages/batch_operations', msw: { handlers: [http.get('/api/admin/_pages/batch_operations', () => HttpResponse.json(page))] } },
 }
+
+const failedPanel: ShowResponse = {
+  ...show,
+  degraded: [{ kind: 'panel_failed', where: 'show/panel[2]', reason: 'Section raised RuntimeError; left out' }],
+  layout: [
+    { type: 'attributes_table', title: 'Post', rows: [{ label: 'Author', value: [{ type: 'text', text: 'Alex Nguyen' }] }] },
+    raw({ type: 'error', label: "Couldn't display this section", section: true }),
+    { type: 'panel', title: 'Info', children: [{ type: 'text', text: 'Views: 42' }] },
+  ],
+}
+
+export const ShowPageFailedPanel: Story = {
+  parameters: { msw: { handlers: [http.get('/api/admin/posts/5000', () => HttpResponse.json(failedPanel))] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const chip = await canvas.findByRole('alert')
+    await expect(chip).toHaveTextContent("Couldn't display this section")
+    await expect(within(chip).getByRole('link', { name: /Open in classic admin/ })).toHaveAttribute('href', expect.stringContaining('/admin/posts/5000'))
+    await expect(canvas.getByText('Views: 42')).toBeVisible()
+  },
+}
+
+export const ShowPageFailedPanelDark: Story = { ...ShowPageFailedPanel, globals: { theme: 'dark' } }

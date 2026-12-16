@@ -54,8 +54,9 @@ import type { Ref } from './ref';
  * | text may carry `marks` (strong, em, code, underline, strike, mark, small, sub, sup; render each) and `title`
  *   (an abbr's expansion; render as an abbr). Text inside a paragraph keeps its surrounding spaces.
  * | masked: a secret attribute (token, password) whose value is withheld; render a placeholder, never the value
- * | error{label}: the value could not be computed (the response's `degraded` names where); render `label` as a
- *   subtle error marker, never as an empty cell. `empty` stays for genuinely empty data.
+ * | error{label, section?}: the value could not be computed (the response's `degraded` names where); render `label` as a
+ *   subtle error marker, never as an empty cell. `empty` stays for genuinely empty data. With `section`, a whole
+ *   top-level show section failed: render a section placeholder in its place.
  * | frame{html, src, title?}: sanitized-but-interactive HTML (forms allowed, scripts/on* stripped) rendered inline;
  *   intercept submits and data-method links and send them to `src`-relative URLs with X-Reactiveadmin-Frame: 1
  * | image{src, alt, width_px?, height_px?}: an image on this site or a trusted media host (http(s) only, never data:);
@@ -139,6 +140,8 @@ export interface Node {
   truncated?: boolean;
   /** code nodes: language hint from the markup (e.g. ruby), when it names one */
   language?: string;
+  /** error nodes: a whole top-level section of a show page failed, not one value */
+  section?: boolean;
   label?: string;
   value?: unknown;
   href?: string;
