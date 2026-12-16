@@ -1,5 +1,5 @@
-import { lazy, Suspense, useRef, useState } from 'react'
-import { endOfMonth, format, isBefore, parseISO, startOfMonth, subDays } from 'date-fns'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { endOfMonth, format, isBefore, isValid, parseISO, startOfMonth, subDays } from 'date-fns'
 import { Calendar, CircleDot, Hash, ListChecks, ListFilter, Plus, Search, ToggleLeft, Type, X, type LucideIcon } from 'lucide-react'
 import type { Filter } from '@/api/generated/model'
 import { Button } from '@/components/ui/button'
@@ -49,21 +49,29 @@ const presets: [string, () => [Date, Date]][] = [
 
 const ymd = (date: Date) => format(date, 'yyyy-MM-dd')
 
-type EditorProps = { filter: Filter; q: Query; setQ: (changes: QChanges) => void; done: () => void }
+// `flush` lets an editor commit what's typed or half-picked when its popover closes without Apply.
+// `done(true)` means a value was set, so a new chip should wait for it rather than vanish.
+type EditorProps = { filter: Filter; q: Query; setQ: (changes: QChanges) => void; done: (applied: boolean) => void; flush: (commit: (() => boolean) | null) => void }
 
-function TextEditor({ filter, q, setQ, done }: EditorProps) {
+function TextEditor({ filter, q, setQ, done, flush }: EditorProps) {
   const preds = predicatesOf(filter)
   const current = preds.find((p) => asText(q[p.param])) ?? preds[0]
   const [param, setParam] = useState(current.param)
   const [value, setValue] = useState(asText(q[current.param]))
+  // Only the edited predicate changes, so a second bound set by a link survives.
+  const commit = () => {
+    setQ({ [current.param]: undefined, [param]: value.trim() || undefined })
+    return !!value.trim()
+  }
+  const changed = param !== current.param || value.trim() !== asText(q[current.param])
+  useEffect(() => flush(changed ? commit : null))
 
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault()
-        setQ({ ...clearOf(filter), [param]: value.trim() || undefined })
-        done()
+        done(commit())
       }}
     >
       {preds.length > 1 && (
@@ -95,21 +103,32 @@ const RANGE_OPS: [RangeOp, string][] = [
   ['before', 'On or before'],
 ]
 
-function DateEditor({ filter, q, setQ, done }: EditorProps) {
+function DateEditor({ filter, q, setQ, done, flush }: EditorProps) {
   const { from: fromParam = '', to: toParam = '' } = filter.range ?? {}
-  const [from, to] = [asText(q[fromParam]), asText(q[toParam])].map((v) => (v ? parseISO(v) : undefined))
+  const [from, to] = [asText(q[fromParam]), asText(q[toParam])].map((v) => (v && isValid(parseISO(v)) ? parseISO(v) : undefined))
   const [op, setOp] = useState<RangeOp>(from && !to ? 'after' : to && !from ? 'before' : 'between')
   // The first click of a range starts a new one, even when editing an existing range.
   const [anchor, setAnchor] = useState<Date>()
   const commit = (a?: Date, b?: Date) => {
     setQ({ [fromParam]: a && ymd(a), [toParam]: b && ymd(b) })
-    done()
+    done(true)
   }
   const pickDay = (day: Date) => {
     if (!anchor) return setAnchor(day)
     const [a, b] = isBefore(day, anchor) ? [day, anchor] : [anchor, day]
     commit(a, b)
   }
+  // Closing after one click keeps that day as the start, open-ended.
+  useEffect(() =>
+    flush(
+      anchor
+        ? () => {
+            setQ({ [fromParam]: ymd(anchor), [toParam]: undefined })
+            return true
+          }
+        : null,
+    ),
+  )
 
   return (
     <div className="flex flex-col gap-2">
@@ -168,43 +187,85 @@ function OptionsEditor({ filter, q, setQ, done }: EditorProps) {
         source.remember(option)
         if (!isMulti(filter)) {
           setQ({ [param]: option.value })
-          done()
+          done(true)
         } else setQ({ [param]: selected.includes(option.value) ? selected.filter((v) => v !== option.value) : [...selected, option.value] })
       }}
       onClear={() => {
         setQ({ [param]: undefined })
-        done()
+        done(false)
       }}
       clearLabel="Any"
     />
   )
 }
 
-type ChipProps = Omit<EditorProps, 'done'> & { open: boolean; onOpenChange: (open: boolean) => void; onRemove: () => void }
+const focusAddFilter = () => requestAnimationFrame(() => document.getElementById(ADD_FILTER_ID)?.focus())
 
-function ConditionChip({ filter, q, setQ, open, onOpenChange, onRemove }: ChipProps) {
-  const { op, value } = describe(filter, q)
+type ChipProps = Pick<EditorProps, 'filter' | 'q' | 'setQ'> & { open: boolean; onOpen: () => void; onClose: (applied: boolean) => void; onRemove: () => void }
+
+function ConditionChip({ filter, q, setQ, open, onOpen, onClose, onRemove }: ChipProps) {
+  const remote = asList(q[paramOf(filter)])
+  // A remote typeahead has no inline options, so its chip looks labels up the way its editor does.
+  const source = useOptionSource({ path: filter.options_path, selected: filter.options_path ? remote : [], open: false })
+  const { op, value } = describe(filter, q, filter.options_path ? source.labelOf : undefined)
   const Icon = ICON[filter.control]
   const list = filter.control !== 'date_range' && !isTyped(filter)
-  const done = () => onOpenChange(false)
+  const pendingCommit = useRef<(() => boolean) | null>(null)
+  const flush = (commit: (() => boolean) | null) => {
+    pendingCommit.current = commit
+  }
+  const trigger = useRef<HTMLButtonElement>(null)
+  const done = (applied: boolean) => {
+    pendingCommit.current = null
+    onClose(applied)
+  }
 
   return (
     <div className="inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-md border border-primary/25 bg-info-soft text-sm">
-      <Popover open={open} onOpenChange={onOpenChange}>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          if (next) return onOpen()
+          done(pendingCommit.current?.() ?? false)
+        }}
+      >
         <PopoverTrigger asChild>
-          <button type="button" className="inline-flex min-w-0 items-center gap-1.5 pr-1 pl-2.5 outline-none hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+          <button ref={trigger} type="button" className="inline-flex min-w-0 items-center gap-1.5 pr-1 pl-2.5 outline-none hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
             <Icon aria-hidden className="size-3.5 shrink-0 text-primary" />
             <span className="shrink-0 font-medium">{filter.label}</span>
             <span className="shrink-0 text-muted-foreground">{op}</span>
             {value ? <span className="truncate font-semibold text-primary">{value}</span> : <span className="text-muted-foreground">(no value)</span>}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" aria-label={`${filter.label} filter`} className={cn(list ? 'w-72 p-0' : filter.control === 'date_range' ? 'w-auto max-w-[calc(100vw-1rem)]' : 'w-80')}>
+        <PopoverContent
+          align="start"
+          aria-label={`${filter.label} filter`}
+          className={cn('max-w-[calc(100vw-1rem)]', list ? 'w-72 p-0' : filter.control === 'date_range' ? 'w-auto' : 'w-80')}
+          onCloseAutoFocus={(e) => {
+            // A chip closed without a value goes away; focus moves on to Add filter instead of being lost.
+            e.preventDefault()
+            requestAnimationFrame(() => (trigger.current?.isConnected ? trigger.current : document.getElementById(ADD_FILTER_ID))?.focus())
+          }}
+        >
           {!list && <p className="text-sm font-medium">{filter.label}</p>}
-          {filter.control === 'date_range' ? <DateEditor filter={filter} q={q} setQ={setQ} done={done} /> : list ? <OptionsEditor filter={filter} q={q} setQ={setQ} done={done} /> : <TextEditor filter={filter} q={q} setQ={setQ} done={done} />}
+          {filter.control === 'date_range' ? (
+            <DateEditor filter={filter} q={q} setQ={setQ} done={done} flush={flush} />
+          ) : list ? (
+            <OptionsEditor filter={filter} q={q} setQ={setQ} done={done} flush={flush} />
+          ) : (
+            <TextEditor filter={filter} q={q} setQ={setQ} done={done} flush={flush} />
+          )}
         </PopoverContent>
       </Popover>
-      <button type="button" aria-label={`Remove ${filter.label} filter`} onClick={onRemove} className="shrink-0 px-1.5 text-muted-foreground outline-none hover:bg-primary/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+      <button
+        type="button"
+        aria-label={`Remove ${filter.label} filter`}
+        onClick={() => {
+          onRemove()
+          focusAddFilter()
+        }}
+        className="shrink-0 px-1.5 text-muted-foreground outline-none hover:bg-primary/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
         <X className="size-3.5" />
       </button>
     </div>
@@ -215,7 +276,8 @@ type FilterBarProps = { filters: Filter[]; q: Query; setQ: (changes: QChanges) =
 
 // Filters are conditions: pick a declared filter from the list, then set its operator and value. Applied ones read as chips.
 export function FilterBar({ filters, q, setQ, clearAll }: FilterBarProps) {
-  // A filter picked from the list shows as a chip before it has a value, until its editor closes.
+  // A filter picked from the list shows as a chip before it has a value. It stays while its editor is open, and after
+  // a commit until the new q arrives, so the chip doesn't blink out between the two.
   const [pending, setPending] = useState<string>()
   const [editing, setEditing] = useState<string>()
   const [picking, setPicking] = useState(false)
@@ -227,6 +289,14 @@ export function FilterBar({ filters, q, setQ, clearAll }: FilterBarProps) {
   const shown = pendingFilter ? [...applied, pendingFilter] : applied
   const words = term.toLowerCase().split(/\s+/).filter(Boolean)
   const matches = filters.filter((f) => words.every((w) => f.label.toLowerCase().includes(w)))
+
+  // Once the q a closed chip waited for arrives, it's applied and no longer pending.
+  const qKey = JSON.stringify(q)
+  const [seenQ, setSeenQ] = useState(qKey)
+  if (qKey !== seenQ) {
+    setSeenQ(qKey)
+    if (editing === undefined) setPending(undefined)
+  }
 
   const pick = (name: string) => {
     picked.current = true
@@ -244,9 +314,10 @@ export function FilterBar({ filters, q, setQ, clearAll }: FilterBarProps) {
           q={q}
           setQ={setQ}
           open={editing === f.name}
-          onOpenChange={(open) => {
-            setEditing(open ? f.name : undefined)
-            if (!open && pending === f.name) setPending(undefined)
+          onOpen={() => setEditing(f.name)}
+          onClose={(applied) => {
+            setEditing(undefined)
+            if (!applied && pending === f.name) setPending(undefined)
           }}
           onRemove={() => {
             setQ(clearOf(f))
@@ -270,7 +341,7 @@ export function FilterBar({ filters, q, setQ, clearAll }: FilterBarProps) {
         <PopoverContent
           align="start"
           aria-label="Add filter"
-          className="w-72 p-0"
+          className="w-72 max-w-[calc(100vw-1rem)] p-0"
           onCloseAutoFocus={(e) => {
             if (picked.current) e.preventDefault()
             picked.current = false
@@ -292,6 +363,7 @@ export function FilterBar({ filters, q, setQ, clearAll }: FilterBarProps) {
                       <CommandItem key={f.name} value={f.name} onSelect={() => pick(f.name)} data-checked={shown.includes(f)}>
                         <Icon aria-hidden className="text-muted-foreground" />
                         {f.label}
+                        {shown.includes(f) && <span className="sr-only">(applied)</span>}
                         <span className="flex-1 text-right text-xs text-muted-foreground group-data-[checked=true]/command-item:hidden">{KIND[f.control]}</span>
                       </CommandItem>
                     )

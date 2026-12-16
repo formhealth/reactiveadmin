@@ -14,6 +14,7 @@ group('filter conditions', () => {
     expect(describe(text, { title_eq: 'Hi' })).toEqual({ op: 'equals', value: 'Hi' })
     expect(describe(text, {})).toEqual({ op: 'contains', value: undefined })
     expect(describe(plain, { id_eq: '7' })).toEqual({ op: 'equals', value: '7' })
+    expect(describe(text, { title_cont: 'a', title_eq: 'b' })).toEqual({ op: 'contains', value: 'a, equals b' })
   })
 
   it('reads one-sided and two-sided date ranges', () => {
@@ -26,9 +27,14 @@ group('filter conditions', () => {
   it('labels options, booleans and multiple values', () => {
     expect(describe(status, { status_eq: 'draft' })).toEqual({ op: 'is', value: 'Draft' })
     expect(describe(status, { status_eq: 'gone' })).toEqual({ op: 'is', value: 'gone' })
+    expect(describe(status, { status_eq: 'gone' }, (v) => `#${v}`)).toEqual({ op: 'is', value: '#gone' })
     expect(describe(flag, { featured_eq: 'false' })).toEqual({ op: 'is', value: 'No' })
     expect(describe(tags, { tag_in: ['a', 'b'] })).toEqual({ op: 'is any of', value: 'A, B' })
     expect(describe(tags, { tag_in: ['a', 'b', 'c'] })).toEqual({ op: 'is any of', value: '3 selected' })
+  })
+
+  it('shows a malformed date as typed', () => {
+    expect(describe(date, { published_on_gteq: 'soon' })).toEqual({ op: 'on or after', value: 'soon' })
   })
 
   it('knows when a filter is applied', () => {

@@ -76,7 +76,7 @@ The following capabilities build on the API. Each one is opt-in through configur
 ### Interface
 
 - **Forms.** Forms get typed controls, typeaheads, date pickers with limits, native GET search forms, and compact editors for one-field nested rows.
-- **Index pages.** Index pages get filter bars, scope tabs with counts, column sorting, and a command menu (⌘K) for navigation.
+- **Index pages.** Index pages get a filter builder, scope tabs with counts, column sorting, and a command menu (⌘K) for navigation.
 - **Accessibility.** Every Storybook story passes an axe check in light and dark themes.
 
 ## Limitations
