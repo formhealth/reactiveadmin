@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - A show page whose block raises inside one panel keeps its other panels. Each top-level element (`panel`, `attributes_table`, `columns`, `tabs`) fails on its own: an `error` node marked `section: true` takes its place, and the client shows it as "Couldn't display this section" with a link to the classic admin. The response lists a `panel_failed` entry, and `_value` serves only attributes from panels that rendered. Since 0.4.0, one failing panel had blanked the whole page. A raise outside any element still blanks it, and denials and missing records still answer `403`/`404`.
+- A filter that uses a custom input class (`filter :weight, as: :pick_one` with a `PickOneInput < ActiveAdmin::Inputs::Filters::SelectInput`) is typed as the built-in input it subclasses. It was left out of the index filters.
+
+### Documentation
+
+- `as: :datalist` filters with `collection:`: an array or lambda of values is inlined as typeahead options, and a lambda returning records is searched through `_options`.
 
 ## 0.6.0
 

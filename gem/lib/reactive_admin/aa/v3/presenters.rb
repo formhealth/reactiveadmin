@@ -47,6 +47,30 @@ module ReactiveAdmin
 
         def filters_enabled?(config) = config.filters_enabled?
 
+        # The built-in filter type a host's own input class (`filter :x, as: :pick_one` with a
+        # `PickOneInput`) derives from, found where AA's filter form looks for it; nil when none.
+        def custom_filter_type(as)
+          name = "#{as.to_s.camelize}Input"
+          klass = [::Object, ::ActiveAdmin::Inputs::Filters].lazy.filter_map { it.const_get(name, false) if it.const_defined?(name, false) }.first
+          return unless klass.is_a?(Class)
+
+          FILTER_BASES.find { |base, _| (built_in = base.safe_constantize) && klass <= built_in }&.last
+        end
+
+        # Most specific first: AA's filter inputs subclass Formtastic's, and a typeahead is a datalist.
+        FILTER_BASES = {
+          "::ActiveAdmin::Inputs::Filters::TypeaheadInput" => :typeahead,
+          "::ActiveAdmin::Inputs::Filters::DatePickerInput" => :date_picker,
+          "::ActiveAdmin::Inputs::Filters::DateRangeInput" => :date_range,
+          "::ActiveAdmin::Inputs::Filters::CheckBoxesInput" => :check_boxes,
+          "::ActiveAdmin::Inputs::Filters::SelectInput" => :select,
+          "::ActiveAdmin::Inputs::Filters::BooleanInput" => :boolean,
+          "::ActiveAdmin::Inputs::Filters::NumericInput" => :numeric,
+          "::ActiveAdmin::Inputs::Filters::TextInput" => :text,
+          "::ActiveAdmin::Inputs::Filters::StringInput" => :string,
+          "::Formtastic::Inputs::DatalistInput" => :datalist
+        }.freeze
+
         def scopes(config) = config.scopes
 
         def scope_visible?(view, scope) = view.call_method_or_exec_proc(scope.display_if_block)

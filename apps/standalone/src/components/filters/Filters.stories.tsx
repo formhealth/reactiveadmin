@@ -162,6 +162,28 @@ export const TypeaheadEditing: Story = {
   },
 }
 
+// `as: :datalist, collection: [...]` (an array or a lambda): a typeahead whose options all arrive inline, with no `options_path`.
+const datalistFilter: Filter = {
+  name: 'region',
+  label: 'Region',
+  control: 'typeahead',
+  param: 'region_eq',
+  options: ['North', 'South', 'East', 'West'].map((r) => ({ label: r, value: r })),
+}
+
+export const InlineTypeahead: Story = {
+  args: { filters: [datalistFilter] },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Filter' }))
+    await userEvent.click(await body().findByRole('option', { name: /Region/ }))
+    await userEvent.keyboard('so')
+    await waitFor(() => expect(body().queryByRole('option', { name: 'North' })).toBeNull())
+    await userEvent.click(await body().findByRole('option', { name: 'South' }))
+    await expect(query(canvasElement)).toEqual({ region_eq: 'South' })
+  },
+}
+
 export const DateRangeEditing: Story = {
   args: { filters: [byName('published_on')], initial: { published_on_gteq: '2026-09-08', published_on_lteq: '2026-09-24' } },
   parameters: open,
