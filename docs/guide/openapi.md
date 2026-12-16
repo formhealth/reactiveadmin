@@ -87,6 +87,7 @@ An authorization adapter that defines a class method `openapi_security_scheme`, 
 - **Pages.** `GET .../_pages/{key}` and the page actions. A write to a form in a page's content is a page action. The fields of that form come with the page response, because rendering the content here would read data. A view with a GET form takes its fields as the free-form `form_fields` query parameter (`simulation[date]=2026-10-01`).
 - **Metadata.** `_manifest`, `_session` and `_openapi`, and `_mcp` where bearer tokens are accepted.
 - **Errors.** `401`, `403`, `404`, `409`, `422` and `429` reference the contract's error schemas.
+- **Failures.** A part of a resource's document that raises while it is built, including a form that recurses until the stack overflows, is documented generically and published as an `openapi_degraded` event. A resource or page whose document can't be built at all is left out with an `openapi_document_dropped` event. One registration never fails the whole document. [`rake reactiveadmin:doctor`](doctor.md) names the failing section.
 - **Operation ids** are stable and unique: `listAuthors`, `getAuthor`, `createAuthor`, `updateAuthor`, `deleteAuthor`, `getNewAuthorForm`, `authorFeature` (a member action), `authorsStats` (a collection action).
 
 Responses reference the generic schemas from `openapi/core.yaml`, embedded under `components`. Each resource adds typed schemas for its rows (`AuthorRow`), its list response and its write bodies (`AuthorCreateParams`, `AuthorUpdateParams`).

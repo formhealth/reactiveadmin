@@ -318,10 +318,10 @@ module ReactiveAdmin
       payload
     end
 
-    # A section that raises is a finding, not the end of the run.
+    # A section that raises, or a form that recurses without end, is a finding, not the end of the run.
     def guard(row, section)
       yield
-    rescue => e
+    rescue StandardError, SystemStackError => e
       row[:failures] << (e.is_a?(SampleFailed) ? "#{section} #{e.message}" : "#{section} #{e.class} at #{self.class.location(e)}")
       nil
     end

@@ -62,9 +62,10 @@ module ReactiveAdmin
       end
 
       # What the resource declares can fail to evaluate; the document then says less rather than nothing.
+      # A host form can recurse without end while it is probed; SystemStackError isn't a StandardError.
       def guarded(what)
         yield
-      rescue => e
+      rescue StandardError, SystemStackError => e
         Degradation.record(kind: :openapi_degraded, where: "openapi/#{@key}/#{what}", reason: "#{what.capitalize} raised #{e.class}; documented generically")
         nil
       end
