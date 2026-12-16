@@ -120,6 +120,8 @@ describe('lacksScreen', () => {
       { id: 'dashboard', label: 'Dashboard', page: 'dashboard', children: [] },
       { id: 'tools', label: 'Tools', page: 'tools', api_denied: true, children: [] },
       { id: 'setup', label: 'Setup', kind: 'group', children: [{ id: 'jobs', label: 'Jobs', page: 'jobs', children: [] }] },
+      { id: 'reports', label: 'Reports', page: 'reports', children: [{ id: 'exports', label: 'Exports', page: 'exports', children: [] }] },
+      { id: 'vault', label: 'Vault', page: 'vault', api_denied: true, children: [{ id: 'keys', label: 'Keys', page: 'keys', children: [] }] },
     ],
     site: { utility_menu: [{ id: 'status', label: 'Status', page: 'status', children: [] }] },
   } as unknown as Pick<Manifest, 'resources' | 'menu' | 'site'>
@@ -131,6 +133,17 @@ describe('lacksScreen', () => {
 
   it('has one for home, group overviews, and pages in either menu', () => {
     ;['/', '/groups/setup', '/groups/setup/billing', '/dashboard', '/jobs', '/status'].forEach((path) => expect(lacks(path), path).toBe(false))
+  })
+
+  it('has one for a page that is also a menu parent', () => {
+    expect(lacks('/reports')).toBe(false)
+    expect(lacks('/exports')).toBe(false)
+  })
+
+  it('has none for a group that is not a page, or a parent page an api guard refuses', () => {
+    expect(lacks('/setup')).toBe(true)
+    expect(lacks('/vault')).toBe(true)
+    expect(lacks('/keys')).toBe(false)
   })
 
   it('has none for a resource or page the manifest does not list', () => {

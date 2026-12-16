@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A filter that uses a custom input class (`filter :weight, as: :pick_one` with a `PickOneInput < ActiveAdmin::Inputs::Filters::SelectInput`) is typed as the built-in input it subclasses. It was left out of the index filters.
 - A form section that raises inside wrapper elements (`div do inputs do ... end end`, where an input reads something the request doesn't have) no longer corrupts the rest of the form. Arbre left the elements it was building open, so a wrapper could become its own child, and rendering the form overflowed the stack. That took down `_openapi` for the whole app. The section now shows as unavailable, and the rest of the form records as usual.
 - `_openapi` no longer fails as a whole when a resource's form overflows the stack while it is probed. `SystemStackError` isn't a `StandardError`, so it escaped the per-part and per-resource guards. That part is now documented generically with an `openapi_degraded` event, and a resource that can't be documented at all is left out with `openapi_document_dropped`. The doctor reports such a form as a finding instead of stopping the run.
+- A page that is also a menu parent (another item declares `menu parent:` with its label) opens in the client. The client treated it as having no screen and sent every visit back to classic.
 
 ### Documentation
 
