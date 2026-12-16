@@ -33,15 +33,15 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | Scope `group:` | Supported | Each group's scopes stay together, in order of first appearance. A default scope inside a group is the current one. |
 | Scope `if:` | Supported (check) | Evaluated per request. |
 | `download_links` and `csv do` | Supported | `GET /api/admin/<resource>.csv` streams ActiveAdmin's CSV. The client's export UI: check. |
-| Filters: string, numeric, date range, boolean, select | Supported | Typed controls in the manifest. |
-| Filters: `as: :datalist` or `:typeahead` with `source:` | Supported | Searchable typeahead through `_options`. |
-| Filters: `check_boxes` with `multiple` | Supported | Toggle buttons, one per option, filtering with `q[attr_in][]`; the active choices show as one removable chip. Association and numeric columns too. A relation-backed collection becomes a multiple typeahead. |
+| Filters: string, numeric, date range, boolean, select | Supported | Typed controls in the manifest. The client offers each as a condition in its filter builder. Strings and numbers use their declared predicates (contains, equals, greater or equal…). Date ranges use between, on or after, or on or before. Selects and booleans use is. |
+| Filters: `as: :datalist` or `:typeahead` with `source:` | Supported | Searched through `_options` in the condition's editor. The chip shows the option's label. |
+| Filters: `check_boxes` with `multiple` | Supported | An "is any of" condition, filtering with `q[attr_in][]`. The chip lists the choices. Association and numeric columns too. A relation-backed collection becomes a multiple typeahead. |
 | Filter `if:` and `unless:` | Supported (check) | Evaluated per request. |
 | Filter options that depend on other values | Supported (check) | `_options` evaluates the collection with the request's view context. |
 | Filters disabled with `filters = false` | Supported | No filter controls are sent. |
 | Undeclared `q[...]` predicates | Supported | Rejected with `400` and code `invalid`. The API honors declared filters only. |
 | Custom ransackers | Supported | Used for type inference. |
-| "Current filters" sidebar | Replaced | The client shows active filters as removable chips. |
+| "Current filters" sidebar | Replaced | The client shows applied filters as chips. Each chip opens to edit its operator and value, and has a remove button. **Add filter** lists every declared filter. |
 
 ## Forms and writes
 
