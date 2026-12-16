@@ -44,6 +44,9 @@ const walk = (items: MenuItem[], path: string[]): MenuLeaf[] =>
 
 export const menuLeaves = (items: MenuItem[]) => walk(pruneMenu(items), [])
 
+// Every item, groups included: a page can also be a menu parent.
+export const menuItems = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => [item, ...menuItems(item.children)])
+
 const walkGroups = (items: MenuItem[], path: string[]): MenuLeaf[] =>
   items.flatMap((item) => (item.children.length ? [entry(item, path), ...walkGroups(item.children, [...path, item.label])] : []))
 

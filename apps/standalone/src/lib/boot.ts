@@ -6,7 +6,7 @@ import { queryClient } from '@/api/queryClient'
 import { classicHereNow } from '@/boundaries/urls'
 import { isDenied } from './apiDenied'
 import { hosted } from './base'
-import { menuLeaves } from './menu'
+import { menuItems } from './menu'
 import { storeUiChoice } from './uiMode'
 
 // The server serves this page to anyone whose cookie says `new`, and nothing more: it is here that a user who may not
@@ -64,7 +64,7 @@ export function lacksScreen(pathname: string, { resources, menu, site }: Pick<Ma
 
   const resource = resources.find((r) => r.key === first)
   if (!resource) {
-    const page = menuLeaves([...menu, ...site.utility_menu]).find((leaf) => leaf.page === first)
+    const page = menuItems([...menu, ...site.utility_menu]).find((item) => item.page === first)
     return !page || page.api_denied === true || rest.length > 0
   }
 
