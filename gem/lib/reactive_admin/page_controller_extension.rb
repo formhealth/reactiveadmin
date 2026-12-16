@@ -17,7 +17,7 @@ module ReactiveAdmin
     def reactiveadmin_page = index
 
     def default_render(*)
-      return render_native_template(action_name) if reactiveadmin_request? && request.get? && native_template?(action_name)
+      return render_native_template(action_name) if reactiveadmin_request? && read_request? && native_template?(action_name)
 
       super
     end

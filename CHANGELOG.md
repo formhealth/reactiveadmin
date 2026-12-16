@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - The client's index filters are a condition builder instead of a wall of controls. "Add filter" lists every filter the resource declares, with its type, and typing narrows the list. Picking one opens an editor for its operator and value. Applied filters show as chips that open to edit, and each has a remove button. Text and number filters use their declared predicates (contains, equals, greater or equal…). Date ranges offer between, on or after and on or before. Selects, booleans and typeaheads offer "is", and checkboxes or multiple selects offer "is any of". State stays in the same `q[...]` params, so links and back work as before. `/` opens the list.
 - Client styling: content sits on the card surface and the sidebar on the page background. The active menu item is a solid primary pill, scope tabs are underlined with the primary color, header actions are outline buttons, and record links use the primary color. Theme token values are unchanged.
 
+### Fixed
+
+- A `HEAD` request to a custom action that renders a native template answers as the `GET` does. It took the after-a-write path and could answer 422 or 501.
+
 ## 0.4.0
 
 ### Added

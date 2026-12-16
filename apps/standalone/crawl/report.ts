@@ -39,7 +39,7 @@ export function buildReport(origin: string, startedAt: Date, screens: ScreenResu
 
 const ms = (value?: number) => (value === undefined ? '-' : String(value))
 const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`
-const cell = (text: string) => text.replace(/\|/g, '\\|')
+const cell = (text: string) => text.replace(/[\\|]/g, '\\$&')
 
 const budgetLines = ({ limits, violations }: NonNullable<Report['budgets']>) => {
   if (!violations.length) return ['## Budgets', '', `Within budget: ${JSON.stringify(limits)}`, '']

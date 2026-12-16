@@ -43,7 +43,7 @@ module ReactiveAdmin
     def default_render(*)
       payload = PAYLOADS[action_name] if reactiveadmin_request?
       return render_payload(payload) if payload
-      return render_native_template(action_name) if reactiveadmin_request? && request.get? && native_template?(action_name)
+      return render_native_template(action_name) if reactiveadmin_request? && read_request? && native_template?(action_name)
 
       super
     end

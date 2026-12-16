@@ -1,0 +1,5 @@
+# Test fixtures and dev-only files: none of these ship in the gem or the host build.
+paths-ignore:
+  - gem/spec
+  - apps/standalone/public/mockServiceWorker.js
+  - "**/*.stories.tsx"
