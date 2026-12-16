@@ -1,4 +1,4 @@
-import type { MenuItem } from '@/api/generated/model'
+import type { MenuItem, ResourceSummary, Site } from '@/api/generated/model'
 
 export type MenuLeaf = {
   id: string
@@ -49,6 +49,20 @@ export const menuLeaves = (items: MenuItem[]) => walk(pruneMenu(items), [])
 
 // Every item, groups included: a page can also be a menu parent.
 export const menuItems = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => [item, ...menuItems(item.children)])
+
+// What the command palette offers: the menu, the utility pages (sign out has its own control), and every resource the
+// user can list that no menu item leads to, so each index and page is a search away.
+export function paletteLeaves(items: MenuItem[], manifest?: { site: Pick<Site, 'utility_menu' | 'logout'>; resources: ResourceSummary[] }): MenuLeaf[] {
+  const leaves = menuLeaves(items)
+  if (!manifest) return leaves
+  const { site, resources } = manifest
+  const utility = menuLeaves(site.utility_menu).filter((leaf) => !site.logout || leaf.url !== site.logout.url)
+  const listed = new Set([...leaves, ...utility].map((leaf) => leaf.resource))
+  const unlisted = resources
+    .filter((r) => !listed.has(r.key) && !(r.belongs_to && !r.belongs_to.optional) && r.permissions.index !== false && (r.actions as string[]).includes('index') && !r.api_denied?.actions?.includes('index'))
+    .map((r): MenuLeaf => ({ id: `resource:${r.key}`, label: r.plural_label, path: [], resource: r.key }))
+  return [...leaves, ...utility, ...unlisted]
+}
 
 const walkGroups = (items: MenuItem[], path: string[]): MenuLeaf[] =>
   items.flatMap((item) => (item.children.length ? [entry(item, path), ...walkGroups(item.children, [...path, item.label])] : []))

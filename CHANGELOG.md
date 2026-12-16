@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `_openapi` no longer fails as a whole when a resource's form overflows the stack while it is probed. `SystemStackError` isn't a `StandardError`, so it escaped the per-part and per-resource guards. That part is now documented generically with an `openapi_degraded` event, and a resource that can't be documented at all is left out with `openapi_document_dropped`. The doctor reports such a form as a finding instead of stopping the run.
 - A page that is also a menu parent (another item declares `menu parent:` with its label) opens in the client. The client treated it as having no screen and sent every visit back to classic.
 - A resource or page that is also a menu parent stays one click away in the client's menu, search and command palette: it leads its group as its own item. The group only expanded, so the parent's own index or page had no link.
+- The command palette lists every page and resource index the user can open: the utility menu's pages (not sign out), and each listable resource no menu item leads to (`menu false`, or an optional `belongs_to`), by its plural name. It only listed the main menu's leaves.
 
 ### Documentation
 

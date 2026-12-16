@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { MenuItem } from '@/api/generated/model'
-import { findGroup, fullPath, groupRoute, hereOf, isGroup, menuGroups, menuLeaves, menuRoute, pruneMenu, searchMenu, trailTo } from './menu'
+import type { MenuItem, ResourceSummary } from '@/api/generated/model'
+import { findGroup, fullPath, groupRoute, hereOf, isGroup, menuGroups, menuLeaves, menuRoute, paletteLeaves, pruneMenu, searchMenu, trailTo } from './menu'
 
 const leaf = (id: string, label: string, description?: string): MenuItem => ({ id, label, resource: id, description, children: [] })
 
@@ -60,6 +60,49 @@ describe('a parent that is also a resource or page', () => {
     const tree = pruneMenu(parents)
     expect(trailTo(tree, hereOf('/patients'))).toEqual(['patients', tree[0].children[0].id])
     expect(trailTo(tree, hereOf('/reports'))).toEqual(['reports', tree[1].children[0].id])
+  })
+})
+
+describe('paletteLeaves', () => {
+  const summary = (key: string, extra: Partial<ResourceSummary> = {}) =>
+    ({ key, label: key, plural_label: key[0].toUpperCase() + key.slice(1), actions: ['index', 'show'], permissions: { index: true }, meta_path: '', ...extra }) as ResourceSummary
+  const items: MenuItem[] = [
+    { id: 'dashboard', label: 'Dashboard', page: 'dashboard', children: [{ id: 'dev', label: 'Dev', page: 'dev', children: [] }] },
+    { id: 'patients', label: 'Patients', resource: 'patients', children: [leaf('allergies', 'Allergies')] },
+  ]
+  const site = {
+    utility_menu: [
+      { id: 'status', label: 'Status', page: 'status', children: [] },
+      { id: 'logout', label: 'Logout', url: '/logout', children: [] },
+    ],
+    logout: { url: '/logout', method: 'delete' },
+  } as never
+  const resources = [
+    summary('patients'),
+    summary('allergies'),
+    summary('archives'),
+    summary('patient_notes', { belongs_to: { parent: 'patients', param: 'patient_id', optional: false } }),
+    summary('comments', { belongs_to: { parent: 'patients', param: 'patient_id', optional: true } }),
+    summary('secrets', { api_denied: { actions: ['index'] } }),
+    summary('reports', { actions: ['show'] }),
+    summary('locked', { permissions: { index: false } }),
+  ]
+  const routes = (leaves: ReturnType<typeof paletteLeaves>) => leaves.map((l) => menuRoute(l, () => undefined) ?? l.url)
+
+  it('lists a parent that is a page or resource as well as its children', () => {
+    expect(routes(paletteLeaves(items))).toEqual(['/dashboard', '/dev', '/patients', '/allergies'])
+  })
+
+  it('adds utility pages, but not sign out', () => {
+    expect(routes(paletteLeaves(items, { site, resources: [] }))).toEqual(['/dashboard', '/dev', '/patients', '/allergies', '/status'])
+  })
+
+  it('adds every listable resource the menu leaves out, by its plural name', () => {
+    const extra = paletteLeaves(items, { site, resources }).slice(5)
+    expect(extra.map((l) => [l.label, menuRoute(l, () => undefined)])).toEqual([
+      ['Archives', '/archives'],
+      ['Comments', '/comments'],
+    ])
   })
 })
 

@@ -7,7 +7,7 @@ import type { MenuItem } from '@/api/generated/model'
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useManifest, useMapClassic } from '@/hooks/useManifest'
-import { fullPath, groupRoute, menuGroups, menuLeaves, menuRoute, type MenuLeaf } from '@/lib/menu'
+import { fullPath, groupRoute, menuGroups, menuRoute, paletteLeaves, type MenuLeaf } from '@/lib/menu'
 import { forgetVisit, readRecents } from '@/lib/recent'
 import { labelGroups, labelQueryOptions, labelsByKey } from '@/lib/recentLabels'
 
@@ -61,7 +61,8 @@ function RecentRecords({ go }: { go: (to: string) => void }) {
 export function CommandPalette({ items, open, onOpenChange }: CommandPaletteProps) {
   const navigate = useNavigate()
   const mapUrl = useMapClassic()
-  const leaves = useMemo(() => menuLeaves(items), [items])
+  const { data } = useManifest()
+  const leaves = useMemo(() => paletteLeaves(items, data), [items, data])
   const groups = useMemo(() => menuGroups(items), [items])
 
   const go = (to: string | undefined, url?: string | null) => {
