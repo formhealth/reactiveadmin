@@ -156,6 +156,8 @@ module ReactiveAdmin
       state, html = TemplateForm.recording(self, @view) { @view.render(partial:) }
       state.arrange(html).first
     rescue => e
+      raise if ApiErrors.control_flow?(e)
+
       Rails.logger.warn("[reactiveadmin] #{@config.resource_name} form partial #{partial} unavailable: #{e.class} at #{e.backtrace&.first}")
       Degradation.record(kind: :form_partial_failed, where: "form", reason: "Form partial raised #{e.class}; shown empty")
       unsupported! :partial_failed
