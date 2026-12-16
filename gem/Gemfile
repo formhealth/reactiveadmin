@@ -15,4 +15,6 @@ group :test do
   gem "rspec-rails"
   gem "json_schemer"
   gem "standard", require: false
+  gem "brakeman", require: false
+  gem "bundler-audit", require: false
 end

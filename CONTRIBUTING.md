@@ -30,6 +30,8 @@ Run client scripts from the repository root with `pnpm --filter standalone <scri
 | Gem specs, one authorization adapter | `cd gem && bundle exec rspec` |
 | Gem specs, all three adapters | `cd gem && STRICT_GAPS=1 bundle exec rake adapters` |
 | Gem lint | `cd gem && bundle exec standardrb` |
+| Gem security (Brakeman, advisories) | `cd gem && bundle exec brakeman --force . && bundle exec bundle-audit check --update` |
+| Workflow security | `zizmor .github` |
 | Client unit tests | `pnpm --filter standalone test` |
 | Types | `pnpm --filter standalone typecheck` |
 | Lint | `pnpm --filter standalone lint` |
@@ -42,7 +44,7 @@ Run client scripts from the repository root with `pnpm --filter standalone <scri
 | Refresh the site's screenshots (with the preview running) | `pnpm --filter standalone site-screenshots` |
 | Website, demo, and Storybook, as Pages serves them | `pnpm --filter site build:full && pnpm --filter site preview` (http://localhost:4173/reactiveadmin/) |
 
-CI runs the same commands; see `.github/workflows/`. To run the client against a Rails app, see [Getting started](docs/guide/getting-started.md). Without a backend, `pnpm dev:mocks` serves fixtures from `apps/standalone/src/mocks`.
+CI runs the same commands, plus CodeQL and a dependency review of each pull request; see `.github/workflows/`. To run the client against a Rails app, see [Getting started](docs/guide/getting-started.md). Without a backend, `pnpm dev:mocks` serves fixtures from `apps/standalone/src/mocks`.
 
 ## Conventions
 

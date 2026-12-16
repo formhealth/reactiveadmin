@@ -33,6 +33,12 @@ RSpec.describe "template layout", type: :request do
   end
 
   describe "the form before any search" do
+    it "answers HEAD as it answers GET" do
+      head path, headers: ApiHelpers::JSON_HEADERS
+
+      expect(response).to have_http_status(:ok)
+    end
+
     it "has no layout when nothing follows it" do
       api_get(path, schema: "FormResponse")
 

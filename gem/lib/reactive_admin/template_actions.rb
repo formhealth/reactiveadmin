@@ -6,10 +6,13 @@ module ReactiveAdmin
 
     private
 
+    # HEAD runs the GET action, but `request.get?` is false for it.
+    def read_request? = request.get? || request.head?
+
     # A read-only template is only answered natively for a GET: a write that renders it again stays classic.
     def native_template?(template)
       decision = Ladder.for_template(active_admin_config, template_path(template))
-      decision.native? && (!decision.read_only || request.get?)
+      decision.native? && (!decision.read_only || read_request?)
     end
 
     def template_path(template) = template.to_s.include?("/") ? template.to_s : "#{controller_path}/#{template}"
@@ -79,7 +82,7 @@ module ReactiveAdmin
     # A template rendered by name: the form itself on a GET. After a write it is the same page again,
     # as classic shows it (a search's results), unless the write was rejected.
     def render_native_page_or_rejection(path)
-      return render_native_template(path) if request.get?
+      return render_native_template(path) if read_request?
 
       form = TemplateForm.new(self, path)
       body = collected("form") { template_form_json(form) }

@@ -1,0 +1,4 @@
+rules:
+  # Suggests `uses: $/...` for local actions, which actionlint 1.7.12 rejects.
+  self-repository:
+    disable: true

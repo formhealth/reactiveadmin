@@ -5,6 +5,9 @@ inputs:
   playwright:
     description: Install Playwright's Chromium and its system dependencies.
     default: "false"
+  cache:
+    description: Restore the pnpm store from the Actions cache.
+    default: "true"
 
 runs:
   using: composite
@@ -13,7 +16,7 @@ runs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: .nvmrc
-        cache: pnpm
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
     - run: pnpm install --frozen-lockfile
       shell: bash
     - if: inputs.playwright == 'true'
