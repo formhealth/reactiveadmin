@@ -50,7 +50,7 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
   const searching = query !== ''
   const tree = useMemo(() => pruneMenu(items), [items])
   const found = useMemo(() => (searching ? searchMenu(items, query) : undefined), [items, query, searching])
-  const trail = useMemo(() => trailTo(items, here), [items, here])
+  const trail = useMemo(() => trailTo(tree, here), [tree, here])
   const activeId = trail.at(-1)
   const [open, setOpen] = useStoredState<string[]>('ra:menu:open', [])
   const [focusId, setFocusId] = useState<string>()
