@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MenuItem } from '@/api/generated/model'
-import { findGroup, fullPath, groupRoute, hereOf, isGroup, menuGroups, menuLeaves, menuRoute, searchMenu, trailTo } from './menu'
+import { findGroup, fullPath, groupRoute, hereOf, isGroup, menuGroups, menuLeaves, menuRoute, pruneMenu, searchMenu, trailTo } from './menu'
 
 const leaf = (id: string, label: string, description?: string): MenuItem => ({ id, label, resource: id, description, children: [] })
 
@@ -36,6 +36,30 @@ describe('menu groups', () => {
   it('treats an item with children, or kind group, as a group', () => {
     expect(isGroup(menu[1])).toBe(true)
     expect(isGroup(menu[0])).toBe(false)
+  })
+})
+
+describe('a parent that is also a resource or page', () => {
+  const parents: MenuItem[] = [
+    { id: 'patients', label: 'Patients', resource: 'patients', icon: 'users', children: [leaf('allergies', 'Allergies')] },
+    { id: 'reports', label: 'Reports', page: 'reports', children: [{ id: 'exports', label: 'Exports', page: 'exports', children: [] }] },
+  ]
+
+  it('becomes a group that leads with the item itself', () => {
+    const [patients] = pruneMenu(parents)
+    expect(patients).toMatchObject({ id: 'patients', kind: 'group', resource: null })
+    expect(patients.children.map((c) => [c.label, c.resource, c.children.length])).toEqual([
+      ['Patients', 'patients', 0],
+      ['Allergies', 'allergies', 0],
+    ])
+  })
+
+  it('stays reachable from the menu, search and the current-place trail', () => {
+    expect(menuLeaves(parents).map((l) => fullPath(l))).toEqual(['Patients / Patients', 'Patients / Allergies', 'Reports / Reports', 'Reports / Exports'])
+    expect(menuRoute(menuLeaves(parents)[0], () => undefined)).toBe('/patients')
+    const tree = pruneMenu(parents)
+    expect(trailTo(tree, hereOf('/patients'))).toEqual(['patients', tree[0].children[0].id])
+    expect(trailTo(tree, hereOf('/reports'))).toEqual(['reports', tree[1].children[0].id])
   })
 })
 
