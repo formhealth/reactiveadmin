@@ -138,8 +138,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(msw@3.0.8)(playwright@1.66.0)(vite@8.4.2)(vitest@5.1.0)
       axe-core:
-        specifier: ^4.14.0
-        version: 4.14.0
+        specifier: ^4.14.1
+        version: 4.14.1
       jsdom:
         specifier: ^30.1.3
         version: 30.1.3
@@ -4161,7 +4161,7 @@ packages:
     peerDependencies:
       storybook: ^11.0.5
     dependencies:
-      axe-core: 4.14.0
+      axe-core: 4.14.1
       storybook: 11.0.5(@types/react@19.3.3)(react@19.3.1)
     dev: true
 
@@ -5075,8 +5075,8 @@ packages:
     engines: {node: '>=10.12.0'}
     dev: true
 
-  /axe-core@4.14.0:
-    resolution: {integrity: sha512-9WTZxEjsZ7b13TH8JPmbV2z8CHbl80/2hm3XPEG4JgNdQLK81IBRXmSxHfMAOkSqQeRxT/0dwNDz2GOm3zzpcQ==}
+  /axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
     dev: true
 
