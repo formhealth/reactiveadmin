@@ -40,6 +40,7 @@ function DateWidget({ input }: { input: HTMLInputElement }) {
   const id = useId()
   const label = input.labels?.[0]
   // The accessible name has to contain the visible date, so it is the classic label followed by the button's own text.
+  // oxlint-disable-next-line react/immutability -- `label` is a server-rendered DOM node, not React state
   if (label) label.id ||= `${id}-label`
   return (
     <DatePicker
