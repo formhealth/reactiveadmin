@@ -7,9 +7,9 @@ type Part = "scopes" | "filters" | "actions" | "columns";
 // Where each part of the registration shows up in the desktop screenshot, as percentages of it.
 const regions: Record<Part, { left: number; top: number; width: number; height: number; label: string }> = {
   actions: { left: 52.6, top: 2.2, width: 46, height: 3.8, label: "action items" },
-  scopes: { left: 21.4, top: 7.6, width: 38, height: 3.9, label: "scopes" },
-  filters: { left: 21.4, top: 12.9, width: 66.8, height: 8.6, label: "filters" },
-  columns: { left: 21.5, top: 23, width: 77, height: 4.8, label: "columns" },
+  scopes: { left: 21.4, top: 7.6, width: 35.8, height: 3.9, label: "scopes" },
+  filters: { left: 21.4, top: 12.8, width: 52.8, height: 4.4, label: "filters" },
+  columns: { left: 21.5, top: 18.4, width: 77, height: 4.8, label: "columns" },
 };
 
 const groups: { part?: Part; lines: string[] }[] = [
@@ -153,7 +153,7 @@ const added = [
             :key="scheme"
             :class="`${scheme}-only`"
             :src="shot('index', scheme)"
-            alt="The posts index in ReactiveAdmin: action buttons, scope tabs with counts, a row of filters, and a table of posts with status badges"
+            alt="The posts index in ReactiveAdmin: action buttons, scope tabs with counts, filter chips for an editor and a date range, and a table of posts with status badges"
             width="1440"
             height="900"
           />
@@ -273,9 +273,8 @@ bin/rails generate reactiveadmin:install</code></pre>
   border-radius: 6px;
 }
 .actions .primary {
-  background: #2b5c8e;
-  border-color: #2b5c8e;
-  color: #fff;
+  background: var(--ra-blue);
+  color: var(--ra-on-blue);
 }
 .actions .secondary {
   color: var(--ra-blue);
@@ -389,7 +388,7 @@ button:focus-visible {
   right: 20px;
   top: 34%;
   width: 22%;
-  border: 5px solid #17202b;
+  border: 5px solid var(--ra-ink);
   border-radius: 22px;
   overflow: hidden;
   box-shadow: 0 18px 50px rgba(23, 32, 43, 0.28);
