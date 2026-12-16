@@ -76,7 +76,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | `button_to`, `link_to` with `data-method` or `data-confirm` | Supported (check) | Converted to typed actions. Confirmation text is kept. A POST to a route of this host outside the admin navigates the browser (see [Custom views](custom-views.md#navigating-post-buttons)). |
 | `paginated_collection` | Not supported (check) | Page links may drop the query string. |
 | `table_for sortable:` | Degraded (check) | Sort links stay in the classic markup. |
-| `status_tag`, `auto_link`, and links to resources | Supported | Typed `status` and `ref` nodes. |
+| `status_tag`, `auto_link`, and links to resources | Supported | Typed `status` and `ref` nodes. The status (`data-status` on AA 4, the classes on AA 3, including any `class:` option) picks the color: `active` and `paid` are success, `pending` and `in_progress` warning, `failed` and `rejected` danger, `new` info. A multi-word status uses its last word (`review_failed` is danger) unless it contains `not`, `no`, `non`, `never` or `partially`. Nil and any other word are neutral. |
 
 ### Columns and tabs
 

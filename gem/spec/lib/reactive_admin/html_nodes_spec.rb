@@ -56,6 +56,37 @@ RSpec.describe ReactiveAdmin::HtmlNodes do
         expect(nodes(%(<span class="status_tag #{css}">Label</span>))).to eq([{type: "status", label: "Label", variant:}])
       end
     end
+
+    def variant(html) = nodes(html).first[:variant]
+
+    it "maps common lifecycle words" do
+      expect(%w[active approved published paid].map { variant(%(<span class="status_tag #{it}">x</span>)) }).to all(eq("success"))
+      expect(%w[in_progress processing scheduled].map { variant(%(<span class="status_tag #{it}">x</span>)) }).to all(eq("warning"))
+      expect(%w[rejected cancelled expired].map { variant(%(<span class="status_tag #{it}">x</span>)) }).to all(eq("danger"))
+    end
+
+    it "reads the last word of a multi-word status" do
+      expect(variant('<span class="status_tag review_failed">Review failed</span>')).to eq("danger")
+      expect(variant('<span class="status_tag payment_pending">Payment pending</span>')).to eq("warning")
+    end
+
+    it "leaves a qualified status neutral" do
+      expect(%w[not_approved never_paid partially_paid].map { variant(%(<span class="status_tag #{it}">x</span>)) }).to all(eq("neutral"))
+    end
+
+    it "leaves a nil status neutral" do
+      expect(variant('<span class="status_tag unset no">Unknown</span>')).to eq("neutral")
+    end
+
+    it "ignores hyphenated utility classes" do
+      expect(variant('<span class="status_tag draft is-active">Draft</span>')).to eq("neutral")
+    end
+
+    it "reads AA 4's data-status" do
+      expect(variant('<span class="status_tag" data-status="yes">Yes</span>')).to eq("success")
+      expect(variant('<span class="status_tag" data-status="review_failed">Review failed</span>')).to eq("danger")
+      expect(variant('<span class="status_tag pending" data-status="approved">Approved</span>')).to eq("success")
+    end
   end
 
   describe "links" do

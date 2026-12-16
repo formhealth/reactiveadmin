@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
+## Unreleased
+
+### Changed
+
+- More `status_tag` words pick a color. Success: `active`, `approved`, `published`, `paid` and similar. Warning: `in_progress`, `processing`, `scheduled`, `review`, `overdue`. Danger: `rejected`, `cancelled`, `expired` and similar. Info: `new`, `open`, `submitted`. A multi-word status such as `review_failed` uses its last word, unless one of its words is `not`, `no`, `non`, `never` or `partially` (`not_approved` and `partially_paid` stay neutral). A nil status (`unset`) is neutral on both versions; on AA 3 it had been danger. Any other word stays neutral.
+
+### Fixed
+
+- On ActiveAdmin 4 (still a probe), a `status_tag` picks its color from `data-status`, where AA 4 puts the status. It had been read only from classes, so AA 4 tags rendered neutral unless a `class:` option named a color word.
+
 ## 0.6.1
 
 ### Changed
