@@ -41,7 +41,7 @@ const nextOrder = (sortKey: string, order?: string | null) => {
 }
 
 // Headers may wrap so long labels don't widen their column past what the cells need (and clip the last one).
-const headCell = 'sticky top-0 z-20 bg-card whitespace-normal shadow-[inset_0_-1px_0_var(--border)]'
+const headCell = 'sticky top-0 z-20 bg-muted whitespace-normal shadow-[inset_0_-1px_0_var(--border)]'
 
 function SortHeader({ column, order, onOrder }: { column: Column; order?: string | null; onOrder: DataTableProps['onOrder'] }) {
   if (!column.sortable) return column.label
@@ -123,7 +123,7 @@ export function DataTable({ resource, columns, rows, order, onOrder, stale, sele
                 data-row-id={row.id}
                 {...cursor?.rowProps(row.id)}
                 data-state={selection?.ids.has(row.id) ? 'selected' : undefined}
-                className={cn(cursorClass, 'data-cursor:-outline-offset-2 bg-card transition-none hover:bg-muted focus-within:bg-muted data-[state=selected]:bg-info-soft', row.original.tone && rowTone[row.original.tone], canShow && 'cursor-pointer')}
+                className={cn(cursorClass, 'data-cursor:-outline-offset-2 bg-card transition-none hover:bg-info-soft/60 focus-within:bg-info-soft/60 data-[state=selected]:bg-info-soft', row.original.tone && rowTone[row.original.tone], canShow && 'cursor-pointer')}
                 onClick={(e) => canShow && e.currentTarget.contains(e.target as Node) && !(e.target as HTMLElement).closest('a,button') && navigate(path, { state: { search } })}
               >
                 {selection && (

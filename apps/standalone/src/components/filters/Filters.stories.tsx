@@ -20,17 +20,31 @@ const numberFilter: Filter = {
 
 const booleanFilter: Filter = { name: 'seo_checked', label: 'SEO Checked', control: 'boolean', param: 'seo_checked_eq' }
 
-type Q = Query
+const weightFilter: Filter = {
+  name: 'weight',
+  label: 'Weight',
+  control: 'checkboxes',
+  multiple: true,
+  param: 'weight_in',
+  options: [1, 2, 3].map((n) => ({ label: `Weight ${n}`, value: String(n) })),
+}
 
-function Bar({ filters, initial = {} }: { filters: Filter[]; initial?: Q }) {
-  const [q, setQ] = useState<Q>(initial)
+const allFilters = [...postFilters, numberFilter, booleanFilter, weightFilter]
+
+function Bar({ filters, initial = {} }: { filters: Filter[]; initial?: Query }) {
+  const [q, setQ] = useState<Query>(initial)
   return (
-    <FilterBar
-      filters={filters}
-      q={q}
-      setQ={(changes) => setQ((prev) => Object.fromEntries(Object.entries({ ...prev, ...changes }).filter(([, v]) => v?.length)) as Q)}
-      clearAll={() => setQ({})}
-    />
+    <div className="flex flex-col gap-3">
+      <FilterBar
+        filters={filters}
+        q={q}
+        setQ={(changes) => setQ((prev) => Object.fromEntries(Object.entries({ ...prev, ...changes }).filter(([, v]) => v?.length)) as Query)}
+        clearAll={() => setQ({})}
+      />
+      <output aria-label="Query" className="font-mono text-xs text-muted-foreground">
+        {JSON.stringify(q)}
+      </output>
+    </div>
   )
 }
 
@@ -44,82 +58,146 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const open = { viewportSize: { width: 960, height: 520 } }
+const body = () => within(document.body)
+const query = (canvasElement: HTMLElement) => JSON.parse(within(canvasElement).getByRole('status', { name: 'Query' }).textContent!)
 
-export const Text: Story = { args: { filters: [byName('author_id')], initial: { author_id_gteq: '110' } } }
+export const Empty: Story = { args: { filters: allFilters } }
 
-export const NumberWithPredicates: Story = { args: { filters: [numberFilter], initial: { views_lteq: '12' } } }
-
-export const Select: Story = { args: { filters: [byName('publication_status')], initial: { publication_status_eq: 'rejected' } } }
-
-export const Boolean: Story = { args: { filters: [booleanFilter], initial: { seo_checked_eq: 'true' } } }
-
-export const TypeaheadClosed: Story = { args: { filters: [byName('editor')], initial: { editor_id_eq: '2' } } }
-
-export const TypeaheadOpen: Story = {
-  args: { filters: [byName('editor')] },
+export const FilterListOpen: Story = {
+  args: { filters: allFilters, initial: { editor_id_eq: '2' } },
   parameters: open,
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('combobox', { name: 'Editor' }))
-    await expect(await within(document.body).findByPlaceholderText(/search editor/i)).toBeVisible()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Add filter' }))
+    await expect(await body().findByText(`${allFilters.length} filters`)).toBeVisible()
+    await expect(body().getByRole('option', { name: /Editor/ })).toHaveAttribute('data-checked', 'true')
+    await userEvent.keyboard('zzz')
+    await expect(await body().findByText('No matching filters.')).toBeVisible()
   },
 }
 
-export const DateRangeClosed: Story = {
-  args: { filters: [byName('published_on')], initial: { published_on_gteq: '2026-10-01', published_on_lteq: '2026-10-14' } },
-}
-
-export const DateRangePresetsOpen: Story = {
-  args: { filters: [byName('published_on')] },
-  parameters: open,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: /Published On/ }))
-    await expect(await within(document.body).findByRole('button', { name: 'Last 7 days' })).toBeVisible()
-  },
-}
-
-export const ActiveFilterChips: Story = {
+export const AppliedChips: Story = {
   args: {
-    filters: [byName('author_id'), byName('editor'), byName('publication_status'), byName('published_on'), numberFilter, booleanFilter],
+    filters: allFilters,
     initial: {
-      author_id_eq: '104',
+      author_id_gteq: '110',
       editor_id_eq: '3',
       publication_status_eq: 'review_failed',
       published_on_gteq: '2026-09-16',
       published_on_lteq: '2026-10-16',
-      views_gteq: '2',
+      views_lteq: '12',
       seo_checked_eq: 'false',
+      weight_in: ['1', '2'],
     },
   },
-  parameters: { viewportSize: { width: 960, height: 220 } },
-}
-
-const weightFilter: Filter = {
-  name: 'weight',
-  label: 'Weight',
-  control: 'checkboxes',
-  multiple: true,
-  param: 'weight_in',
-  options: [1, 2, 3].map((n) => ({ label: `Weight ${n}`, value: String(n) })),
-}
-
-export const CheckboxesMultiple: Story = {
-  args: { filters: [weightFilter], initial: { weight_in: ['1', '2'] } },
+  parameters: { viewportSize: { width: 960, height: 200 } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: 'Weight 1' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(canvas.getByRole('button', { name: 'Weight 3' })).toHaveAttribute('aria-pressed', 'false')
-    await userEvent.click(canvas.getByRole('button', { name: 'Weight 3' }))
-    await expect(canvas.getByRole('button', { name: 'Remove Weight: Weight 1, Weight 2, Weight 3' })).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Weight 1' }))
-    await expect(canvas.getByRole('button', { name: 'Weight 1' })).toHaveAttribute('aria-pressed', 'false')
-    await expect(canvas.getByRole('button', { name: 'Remove Weight: Weight 2, Weight 3' })).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Remove Weight: Weight 2, Weight 3' }))
-    await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull()
-    await expect(canvas.getByRole('button', { name: 'Weight 2' })).toHaveAttribute('aria-pressed', 'false')
+    await expect(canvas.getByRole('button', { name: 'Author ID greater or equal 110' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Published On between Sep 16 – Oct 16, 2026' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Weight is any of Weight 1, Weight 2' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'SEO Checked is No' })).toBeVisible()
   },
 }
 
-export const AllControls: Story = {
-  args: { filters: [...postFilters, numberFilter, booleanFilter] },
-  parameters: { viewportSize: { width: 960, height: 200 } },
+export const AddTextConditionWithKeyboard: Story = {
+  args: { filters: allFilters },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    canvas.getByRole('button', { name: 'Filter' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('author id{Enter}')
+    await expect(await body().findByRole('textbox', { name: 'Author ID value' })).toHaveFocus()
+    await userEvent.keyboard('104{Enter}')
+    await expect(query(canvasElement)).toEqual({ author_id_eq: '104' })
+    await expect(canvas.getByRole('button', { name: 'Author ID equals 104' })).toBeVisible()
+  },
 }
+
+export const ChangeOperator: Story = {
+  args: { filters: [numberFilter], initial: { views_gteq: '2' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: /^Views/ }))
+    await userEvent.click(await body().findByRole('combobox', { name: 'Views operator' }))
+    await userEvent.click(await body().findByRole('option', { name: 'Less or equal' }))
+    await userEvent.click(body().getByRole('button', { name: 'Apply' }))
+    await expect(query(canvasElement)).toEqual({ views_lteq: '2' })
+  },
+}
+
+export const PickOption: Story = {
+  args: { filters: [byName('publication_status')] },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Filter' }))
+    await userEvent.click(await body().findByRole('option', { name: /Publication Status/ }))
+    await userEvent.click(await body().findByRole('option', { name: 'Rejected' }))
+    await expect(query(canvasElement)).toEqual({ publication_status_eq: 'rejected' })
+  },
+}
+
+export const PickSeveral: Story = {
+  args: { filters: [weightFilter], initial: { weight_in: ['1'] } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Weight is Weight 1' }))
+    await userEvent.click(await body().findByRole('option', { name: 'Weight 3' }))
+    await expect(query(canvasElement)).toEqual({ weight_in: ['1', '3'] })
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(canvas.getByRole('button', { name: 'Remove Weight filter' }))
+    await expect(query(canvasElement)).toEqual({})
+  },
+}
+
+export const TypeaheadEditing: Story = {
+  args: { filters: [byName('editor')], initial: { editor_id_eq: '2' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Editor is/ }))
+    await expect(await body().findByPlaceholderText(/search editor/i)).toBeVisible()
+  },
+}
+
+export const DateRangeEditing: Story = {
+  args: { filters: [byName('published_on')], initial: { published_on_gteq: '2026-09-08', published_on_lteq: '2026-09-24' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Published On between/ }))
+    await expect(await body().findByRole('button', { name: 'Last 7 days' })).toBeVisible()
+  },
+}
+
+export const DateRangePickTwoDays: Story = {
+  args: { filters: [byName('published_on')], initial: { published_on_gteq: '2026-09-08', published_on_lteq: '2026-09-24' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Published On between/ }))
+    // The first click starts a new range rather than moving an end of the old one.
+    await userEvent.click(await body().findByRole('button', { name: /20 September 2026/ }))
+    await userEvent.click(body().getByRole('button', { name: /12 September 2026/ }))
+    await expect(query(canvasElement)).toEqual({ published_on_gteq: '2026-09-12', published_on_lteq: '2026-09-20' })
+  },
+}
+
+export const DateOnOrAfter: Story = {
+  args: { filters: [byName('published_on')], initial: { published_on_gteq: '2026-09-08' } },
+  parameters: open,
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('button', { name: 'Published On on or after Sep 8, 2026' })).toBeVisible()
+  },
+}
+
+export const ClearAll: Story = {
+  args: { filters: allFilters, initial: { editor_id_eq: '2', views_gteq: '1' } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Clear all' }))
+    await expect(query(canvasElement)).toEqual({})
+    await expect(within(canvasElement).getByRole('button', { name: 'Filter' })).toBeVisible()
+  },
+}
+
+export const Dark: Story = { ...AppliedChips, globals: { theme: 'dark' } }

@@ -10,15 +10,15 @@ import { fullPath, groupRoute, hereOf, menuRoute, pruneMenu, searchMenu, trailTo
 import { cn } from '@/lib/utils'
 import { MenuIcon } from './MenuIcon'
 
-const BASE = 12
+const BASE = 4
 const STEP = 16
 // The overlay allows three levels; anything deeper is drawn flat at the third level.
 const MAX_LEVEL = 2
 
 const rowClass =
-  'relative flex h-8 w-full items-center gap-2 pr-3 text-left text-sm leading-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-const topClass = 'font-semibold text-foreground hover:bg-muted'
-const activeClass = 'bg-primary/10 font-semibold text-foreground'
+  'relative mx-2 flex h-8 w-[calc(100%-1rem)] items-center gap-2 rounded-md pr-3 text-left text-sm leading-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+const topClass = 'font-semibold text-foreground hover:bg-accent'
+const activeClass = 'bg-primary font-semibold text-primary-foreground [&_svg]:text-primary-foreground'
 const Gutter = () => <span aria-hidden className="size-4 shrink-0" />
 const indent = (depth: number) => BASE + STEP * Math.min(depth, MAX_LEVEL)
 
@@ -129,7 +129,6 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
                 style={{ paddingLeft: indent(depth) }}
                 className={cn(rowClass, active ? activeClass : topClass, 'pr-9')}
               >
-                {active && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-primary" />}
                 <ChevronRight aria-hidden className={cn('size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', expanded && 'rotate-90')} />
                 <MenuIcon name={iconName} className="text-muted-foreground" />
                 <span className="truncate">{item.label}</span>
@@ -141,7 +140,7 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
                 aria-label={`${item.label} overview`}
                 title="Overview (Shift+Enter)"
                 onClick={onNavigate}
-                className="absolute top-1 right-2 flex size-6 items-center justify-center rounded-sm text-muted-foreground opacity-0 outline-none group-focus-within/row:opacity-100 group-hover/row:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn('absolute top-1 right-4 flex size-6 items-center justify-center rounded-sm opacity-0 outline-none group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring', active ? 'text-primary-foreground hover:bg-primary-foreground/15' : 'text-muted-foreground hover:bg-background hover:text-foreground')}
               >
                 <LayoutList aria-hidden className="size-3.5" />
               </Link>
@@ -149,7 +148,7 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
             {expanded && (
               <ul
                 role="group"
-                style={{ '--guide': `${indent(depth) + 8}px` } as React.CSSProperties}
+                style={{ '--guide': `${indent(depth) + 16}px` } as React.CSSProperties}
                 className="relative before:absolute before:inset-y-0 before:left-(--guide) before:w-px before:bg-border"
               >
                 {render(item.children, depth + 1, item.id)}
@@ -160,9 +159,8 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
       }
 
       const active = item.id === activeId
-      const className = cn(rowClass, active ? activeClass : depth === 0 ? topClass : 'text-muted-foreground hover:bg-muted hover:text-foreground')
+      const className = cn(rowClass, active ? activeClass : depth === 0 ? topClass : 'text-muted-foreground hover:bg-accent hover:text-foreground')
       const style = { paddingLeft: indent(depth) }
-      const bar = active && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
       const to = menuRoute(item, mapUrl)
       return (
         <li key={item.id} role="none">
@@ -182,7 +180,6 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
               style={style}
               className={className}
             >
-              {bar}
               <Gutter />
               <MenuIcon name={iconName} className="text-muted-foreground" />
               <span className="truncate">{item.label}</span>
@@ -216,7 +213,7 @@ export function MenuTree({ items, term = '', onNavigate }: MenuTreeProps) {
               {entry.group ? <span className="ml-auto shrink-0 text-xs text-muted-foreground">Overview</span> : !to && <ExternalLink aria-hidden className="ml-auto size-3.5 shrink-0 text-muted-foreground" />}
             </>
           )
-          const className = 'flex min-h-9 w-full items-center gap-2 px-4 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+          const className = 'flex min-h-9 w-full items-center gap-2 px-4 py-1 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
           return (
             <li key={`${entry.group ? 'g' : 'l'}-${entry.id}`} title={fullPath(entry)}>
               {to ? (

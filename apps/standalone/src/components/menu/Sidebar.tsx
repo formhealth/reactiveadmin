@@ -47,7 +47,7 @@ export function Sidebar({ items, failed, onRetry, onNavigate, onOpenPalette, onC
             onKeyDown={(e) => e.key === 'Escape' && setTerm('')}
             placeholder="Filter menu"
             aria-label="Filter menu"
-            className="h-9 w-full rounded-md border border-input bg-background pr-2 pl-8 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="h-9 w-full rounded-md border border-input bg-card pr-2 pl-8 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         </div>
         <button

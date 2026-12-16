@@ -50,7 +50,7 @@ function DisabledButton({ action, reason, size, className }: { action: BarAction
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant={action.kind === 'edit' ? 'outline' : 'secondary'}
+          variant="outline"
           size={size}
           aria-disabled
           onClick={(e) => e.preventDefault()}
@@ -71,7 +71,7 @@ function ApiDeniedButton({ action, size, className }: { action: BarAction; size?
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button asChild variant={action.kind === 'edit' ? 'outline' : 'secondary'} size={size} className={className}>
+        <Button asChild variant="outline" size={size} className={className}>
           <ApiDeniedLink href={action.classic_url!}>{action.label}</ApiDeniedLink>
         </Button>
       </TooltipTrigger>
@@ -82,7 +82,6 @@ function ApiDeniedButton({ action, size, className }: { action: BarAction; size?
 
 export function ActionButton({ action, run, editTo, size }: RunProps) {
   const link = useLinkTarget(action)
-  const variant = action.kind === 'edit' ? 'outline' : 'secondary'
   const className = action.kind === 'edit' ? editClass : undefined
 
   if (action.api_denied && action.classic_url) return <ApiDeniedButton action={action} size={size} className={className} />
@@ -98,14 +97,14 @@ export function ActionButton({ action, run, editTo, size }: RunProps) {
 
   if (action.kind === 'edit' && editTo)
     return (
-      <Button asChild variant={variant} size={size} className={className}>
+      <Button asChild variant="outline" size={size} className={className}>
         <Link to={editTo}>{action.label}</Link>
       </Button>
     )
 
   if (link)
     return (
-      <Button asChild variant={variant} size={size} className={className}>
+      <Button asChild variant="outline" size={size} className={className}>
         {link.to ? (
           <Link to={link.to}>{action.label}</Link>
         ) : (
@@ -118,7 +117,7 @@ export function ActionButton({ action, run, editTo, size }: RunProps) {
     )
 
   return (
-    <Button variant={variant} size={size} className={className} onClick={() => run(action)}>
+    <Button variant="outline" size={size} className={className} onClick={() => run(action)}>
       {action.label}
       {action.external && <ExternalLink />}
     </Button>

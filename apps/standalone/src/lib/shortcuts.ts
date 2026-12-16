@@ -15,7 +15,7 @@ export type Shortcut = {
 export const shortcuts: Shortcut[] = [
   { id: 'palette', label: 'Open the command palette', keys: ['k'], mod: true, screen: 'any' },
   { id: 'help', label: 'Show keyboard shortcuts', keys: ['?'], screen: 'any' },
-  { id: 'filter', label: 'Focus the filters', keys: ['/'], screen: 'index', needs: ['filters'] },
+  { id: 'filter', label: 'Add a filter', keys: ['/'], screen: 'index', needs: ['filters'] },
   { id: 'down', label: 'Move to the next row', keys: ['j', 'ArrowDown'], screen: 'index', needs: ['rows'] },
   { id: 'up', label: 'Move to the previous row', keys: ['k', 'ArrowUp'], screen: 'index', needs: ['rows'] },
   { id: 'open', label: 'Open the current row', keys: ['Enter'], screen: 'index', needs: ['rows'] },

@@ -9,7 +9,7 @@ import { ClassicLink } from '@/components/ApiDenied'
 import { CardsSkeleton, DataTable, TableSkeleton } from '@/components/DataTable'
 import { DegradedNotice } from '@/components/DegradedNotice'
 import { ErrorState } from '@/components/ErrorState'
-import { FilterBar } from '@/components/filters/FilterBar'
+import { ADD_FILTER_ID, FilterBar } from '@/components/filters/FilterBar'
 import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/Pagination'
 import { RecordCards } from '@/components/RecordCards'
@@ -24,7 +24,7 @@ import { useBatchAction } from '@/hooks/useBatchAction'
 import { useHotkeys } from '@/hooks/useHotkeys'
 import { useIndex } from '@/hooks/useIndex'
 import { useListState } from '@/hooks/useListState'
-import { useIsDesktop, useIsWide } from '@/hooks/useMediaQuery'
+import { useIsWide } from '@/hooks/useMediaQuery'
 import { useDocumentTitle, useMapClassic, useResourceMeta, useResourceSummary, useSite } from '@/hooks/useManifest'
 import { useRowCursor } from '@/hooks/useRowCursor'
 import { useSelection } from '@/hooks/useSelection'
@@ -85,7 +85,6 @@ function BlankSlate({ label, summary, slate }: BlankSlateProps) {
 export function ResourceIndex() {
   const params = useParams()
   const { resource = '' } = params
-  const desktop = useIsDesktop()
   const wide = useIsWide()
   const { summary: known } = useResourceSummary(resource)
   const parentParam = known?.belongs_to?.param
@@ -134,10 +133,10 @@ export function ResourceIndex() {
   useHotkeys({
     filter: canFilter
       ? (e) => {
-          const first = document.querySelector<HTMLElement>('#filters > :first-child')
-          if (!first) return
+          const add = document.getElementById(ADD_FILTER_ID)
+          if (!add) return
           e.preventDefault()
-          ;(first.querySelector<HTMLElement>('input') ?? first).focus()
+          add.click()
         }
       : undefined,
     down: hasRows ? step(1) : undefined,
@@ -224,7 +223,7 @@ export function ResourceIndex() {
         {scopes.length > 0 && <ScopeTabs scopes={scopes} current={currentScope} onChange={(scope) => list.setParam('scope', scope)} />}
 
         {meta && meta.filters.length > 0 && (
-          <FilterBar filters={meta.filters} q={list.q} setQ={list.setQ} clearAll={list.clearFilters} compact={!desktop} />
+          <FilterBar filters={meta.filters} q={list.q} setQ={list.setQ} clearAll={list.clearFilters}  />
         )}
 
         {selection.ids.size > 0 && (
