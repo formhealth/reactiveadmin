@@ -59,6 +59,8 @@ const preview: Preview = {
     layout: 'padded',
     controls: { disable: true },
     viewportSize: { width: 1280, height: 800 },
+    // Storybook 11 applies addon-a11y under Vitest too; vitestHooks runs the suite's own axe audit, so skip the addon's.
+    a11y: { test: import.meta.env.MODE === 'test' ? 'off' : 'todo' },
   },
 }
 
