@@ -63,7 +63,7 @@ module ReactiveAdmin
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Admin</title>
+            <title>#{h(AA.static_site_title || "Admin")}</title>
             <meta name="reactiveadmin-config" content="#{h(config)}">
             #{tags.styles.map { %(<link rel="stylesheet" href="#{h(it)}">) }.join("\n  ")}
             #{tags.preloads.map { %(<link rel="modulepreload" href="#{h(it)}">) }.join("\n  ")}

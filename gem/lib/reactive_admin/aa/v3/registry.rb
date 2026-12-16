@@ -67,6 +67,12 @@ module ReactiveAdmin
 
         def site_title(view) = ::ActiveAdmin.application.site_title(view)
 
+        # The site title when it needs no view (a plain string), for the shell served before the client runs.
+        def static_site_title
+          title = namespace(ReactiveAdmin.config.namespace.to_sym)&.site_title_setting&.instance_variable_get(:@setting)
+          title.presence if title.is_a?(String)
+        end
+
         # A text of the resource's locale scope, such as `:details`.
         def resource_text(config, key) = ::ActiveAdmin::Localizers.resource(config).t(key)
 

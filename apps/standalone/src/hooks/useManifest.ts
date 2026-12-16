@@ -72,9 +72,14 @@ export function useMapClassic() {
   return useCallback((url: string) => mapClassicUrl(url, targets), [targets])
 }
 
+// Classic's format, `Posts | Site`, so tabs and history read the same in both UIs. Until the site title
+// arrives, the shell's own title (the site title when it's static) stays rather than a generic one.
+export const documentTitle = (page: string | null | undefined, site: string | undefined, current: string) =>
+  site ? [page, site].filter(Boolean).join(' | ') : page ? `${page} | ${current.split(' | ').at(-1)}` : current
+
 export function useDocumentTitle(page?: string | null) {
   const site = useSite()?.title
   useEffect(() => {
-    document.title = [page, site].filter(Boolean).join(' – ') || 'Admin'
+    document.title = documentTitle(page, site, document.title)
   }, [page, site])
 }

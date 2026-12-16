@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
+## Unreleased
+
+### Fixed
+
+- Tab titles use classic's format, `Posts | Dummy Admin` (ActiveAdmin's `site_title` with a `|` separator), so the two UIs read the same in tabs and history. The shell served before the client starts is titled with the site title when it's a plain string, so a generic "Admin" no longer shows while the page loads.
+
 ## 0.5.0
 
 ### Changed

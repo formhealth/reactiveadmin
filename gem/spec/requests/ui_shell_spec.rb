@@ -30,6 +30,23 @@ RSpec.describe "the client's shell at classic URLs", type: :request do
       expect(response.body).to be_empty
     end
 
+    it "titles the tab with the site title before the client loads" do
+      get "/admin/posts", headers: navigation
+
+      expect(Nokogiri::HTML(response.body).at("title").text).to eq("Dummy Admin")
+    end
+
+    it "titles it generically when the site title needs a view" do
+      namespace = ActiveAdmin.application.namespaces[:admin]
+      original = namespace.site_title_setting
+      namespace.site_title = -> { "Computed" }
+      get "/admin/posts", headers: navigation
+
+      expect(Nokogiri::HTML(response.body).at("title").text).to eq("Admin")
+    ensure
+      namespace.site_title_setting = original
+    end
+
     it "gets the entry, styles and preloads the manifest names, and where the client lives" do
       get "/admin/posts", headers: navigation
 
