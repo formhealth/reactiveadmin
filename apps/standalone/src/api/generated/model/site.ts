@@ -20,7 +20,7 @@ import type { SiteLogout } from './siteLogout';
  * ActiveAdmin namespace settings evaluated for the current user.
  */
 export interface Site {
-  /** AA site_title, e.g. Core Admin */
+  /** AA site_title, e.g. Dummy Admin */
   title: string;
   /** @nullable */
   title_link?: string | null;

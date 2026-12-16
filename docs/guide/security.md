@@ -221,7 +221,7 @@ Send the object back unchanged as the top-level `lock` in the update body:
 { "author": { "email": "ada@example.com" }, "lock": { "field": "lock_version", "value": "3" } }
 ```
 
-The gem picks the field. It uses `lock_version` when the model has Rails' optimistic locking, and `updated_at` otherwise. An `updated_at` token doesn't move when only nested rows change, so prefer `lock_version` for models with `has_many` forms. Create requests don't need a token.
+The gem picks the field. It uses `lock_version` when the model has Rails' optimistic locking, and `updated_at` otherwise. `updated_at` doesn't move when only nested rows change, so for a form with `has_many` sections an `updated_at` token adds a digest of those rows' ids and their `lock_version` (or `updated_at`). Adding, removing or saving a nested row then makes the token stale. The digest covers only the associations the form edits as `has_many` sections, and a nested model with neither column contributes only its ids. A `lock_version` token covers the record itself; Rails bumps it only when the parent row is saved. Create requests don't need a token.
 
 - **Missing token.** With `config.require_lock = true` (the default), an update without `lock` returns `400` with code `invalid`. Reload the form and try again.
 - **Stale token.** A token that no longer matches returns `409` with code `stale` and the message "This record changed since you opened it."
@@ -545,7 +545,7 @@ The subscriber runs in the request, after the write's transaction commits. Enque
 | `stale` | 409 | The record changed since the form loaded. |
 | `api_denied` | 403 | An `api` guard refused the action, resource, page or attribute. Carries `guard`, `classic_url`, and `attributes` for a write. Never retry it. |
 | `retry` | 409 | A host error declared in `retryable_errors`. Carries `Retry-After: 1`. Resend the same write. |
-| `rate_limited` | Planned | The contract defines the code, but no code returns it yet. |
+| `rate_limited` | 429 | Over a [rate limit](#page-size-sorting-exports-and-rate-limits) budget. Carries `Retry-After` in seconds. |
 | `error` | Usually 500 | An unexpected error. The message names the exception class and the resource, never the exception message. |
 
 ## Logging and errors
@@ -574,12 +574,6 @@ The gem sends no analytics and no client-side error reports.
 - **Failure means classic.** `ui.available` defaults to nobody, and a callable that raises counts as unavailable. Without a client build, the middleware does nothing.
 - **Switches are audited.** A switch publishes an `audit.reactiveadmin` event of kind `ui_switch`; see [Audit envelope](#audit-envelope).
 - **Public assets, uncached shell.** The built files are public and hold no secrets. The shell is `Cache-Control: no-store` and carries your app's default response headers and CSP nonce.
-
-## Planned
-
-These aren't in the gem yet:
-
-- Rate limits on the API. The contract already defines the `rate_limited` code.
 
 ## Checklist
 

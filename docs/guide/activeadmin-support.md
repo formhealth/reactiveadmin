@@ -9,7 +9,7 @@ This page lists which ActiveAdmin constructs the API and client handle. Use it t
 - **In progress.** Code exists, but coverage is partial.
 - **Not supported.** The construct is ignored, or the request returns an error.
 
-Entries marked **(check)** rest on code reading or on the 2026-10-16 review. Verify them against your app before you rely on them.
+Entries marked **(check)** rest on code reading rather than a spec or story. Verify them against your app before you rely on them. When a change in the gem changes a construct's support, update its row in the same pull request.
 
 Index, show, form and page responses list what they fell back to in a `degraded` array of `{kind, where, reason}`. A block that raises leaves its part of the page out instead of showing the model's defaults. A denial or a missing record raised in a block keeps its `403` or `404`. `where` is a structural path such as `index/column[title]` or `form/section[1]`, and `reason` names the exception class, never its message or any record data. Each entry also publishes an `ActiveSupport::Notifications` event, `degraded.reactiveadmin`, with `resource`, `action`, `kind` and `where` (plus `synthetic: true` for the doctor's own samples), and the response carries `X-Reactiveadmin-Degraded: <count>`. A cell that fails renders as an `error` node, not `empty`. For fixes in your admin code, run [`rake reactiveadmin:doctor`](doctor.md).
 
@@ -22,8 +22,8 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | `selectable_column`, `id_column`, `index_column` | Supported | The client derives row selection from batch actions. |
 | Cell block raises | Degraded | The cell renders as an `error` node and the response lists a `cell_failed` entry. The gem logs a warning. |
 | Index block raises | Degraded | The index shows no columns, and sorts and CSV exports that need them are refused. It never falls back to the model's columns, which could include ones the block left out. The response lists an `index_block_failed` entry and the gem logs a warning. |
-| `index as: :grid`, `:blog`, `:block`, or custom | Not supported | Ignored. The default table renders with no signal. |
-| Multiple index views (`?as=`) | Not supported | Only the default view is available. |
+| `index as: :grid`, `:blog`, `:block`, or custom | Supported | `meta.view` is `grid` (with `grid_columns`), `blog` or `block`, and each row carries a `layout` of typed nodes. A custom `IndexAs` class renders as `block`. Block views have no selection checkboxes. Covered by [`index_options_spec.rb`](https://github.com/formhealth/reactiveadmin/blob/main/gem/spec/requests/index_options_spec.rb). |
+| Multiple index views (`?as=`) | Supported | `_meta` lists the declared views by `index_name`, and the client shows a view switcher. Filters, scopes and paging carry across views. An unknown or malformed `?as=` falls back to the default view. Same spec. |
 | `actions do \|r\| item ... end` row items | Supported (check) | Rendered as row controls. |
 | `per_page` array | Supported | The client offers the declared options. |
 | `max_per_page` | Supported | ActiveAdmin doesn't cap `per_page`. The API clamps it to the lower of the resource's `max_per_page` and `ReactiveAdmin.config.max_per_page` (default 100), unless the resource offers larger sizes in `per_page`. |
@@ -70,7 +70,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | `tabs` and `columns` | Supported (check) | Typed `tabs` and `columns` nodes. A `column` keeps `span:`, `max_width:` and `min_width:` (plain lengths: px, rem, em or %). Columns sit side by side when the content area fits them. ActiveAdmin 4 removed both components. There the gem defines them (see [ActiveAdmin 4](#activeadmin-4)), unless your app already does. |
 | Layout classes, such as `flex`, `lg:flex-row`, `w-2/3`, `mt-4`, `font-bold`, and `text-muted` | Supported | A safelisted subset maps to typed hints (layout, width, spacing, text alignment, marks, tone). Other classes are ignored and reported. See [Layout classes and inline styles](doctor.md#layout-classes-and-inline-styles). |
 | Inline `style:` | Partly supported | Declarations that land exactly on the same vocabulary translate (`margin-top: 8px`, `text-align: center`, `display: flex; gap: 20px`). The rest are ignored and reported. |
-| `panel header_action:` | Not supported | |
+| `panel header_action:` | Supported | The `panel` node carries links and buttons as `header_actions`, shown in its title bar. Covered by [`pages_spec.rb`](https://github.com/formhealth/reactiveadmin/blob/main/gem/spec/requests/pages_spec.rb). |
 | `button_to`, `link_to` with `data-method` or `data-confirm` | Supported (check) | Converted to typed actions. Confirmation text is kept. A POST to a route of this host outside the admin navigates the browser (see [Custom views](custom-views.md#navigating-post-buttons)). |
 | `paginated_collection` | Not supported (check) | Page links may drop the query string. |
 | `table_for sortable:` | Degraded (check) | Sort links stay in the classic markup. |
@@ -128,7 +128,6 @@ Each `tabs` group keeps its selected tab in the URL. The first group uses `?tab=
 | Breadcrumbs | Supported (check) | Built by the client. |
 | `display_name` and `display_name_methods` | Supported | |
 | Active Admin comments | Not supported | The gem doesn't hide a registered `comments` resource (check). |
-| Impersonation banner | Not supported | |
 | ActiveAdmin JavaScript | Supported | Datepickers, has_many add and remove, dropdowns, and confirmations are rebuilt in the client. Frame mode doesn't run classic JavaScript. Iframe mode does. |
 | Localization | Degraded | Dates follow `localize_format`. Client UI strings are English only (check). |
 | Authentication and CSRF | Supported | See [Security](security.md). |

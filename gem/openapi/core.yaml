@@ -1027,7 +1027,7 @@ components:
       description: ActiveAdmin namespace settings evaluated for the current user.
       required: [title, utility_menu, locale, time_zone, comments, default_per_page]
       properties:
-        title: { type: string, description: "AA site_title, e.g. Core Admin" }
+        title: { type: string, description: "AA site_title, e.g. Dummy Admin" }
         title_link: { type: string, nullable: true }
         title_image: { type: string, nullable: true, description: URL }
         favicon: { type: string, nullable: true, description: URL }

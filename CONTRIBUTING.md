@@ -47,6 +47,7 @@ CI runs the same commands; see `.github/workflows/`. To run the client against a
 ## Conventions
 
 - **The contract.** `openapi/core.yaml` is the contract between the gem and the client. Keep it snake_case. Change the gem, the contract and the client together, and don't break the contract without updating both sides.
+- **The guides.** When a change alters what a construct supports, or how a safeguard behaves, update its row in `docs/guide/activeadmin-support.md` or the section in `docs/guide/security.md` in the same pull request, and point to the spec or story that covers it.
 - **The generated client.** Never edit `apps/standalone/src/api/generated` by hand. After you change `openapi/core.yaml`, run `pnpm gen` and commit the result. CI fails when the generated client drifts from the contract.
 - **ActiveAdmin internals.** Keep every access to ActiveAdmin internals inside the gem's adapter classes (`gem/lib/reactive_admin/aa`), so supporting another ActiveAdmin version touches one place.
 - **Ruby.** The gem follows [Standard Ruby](https://github.com/standardrb/standard). Run `bundle exec standardrb` before you push.

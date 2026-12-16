@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
+## Unreleased
+
+### Documentation
+
+- The support matrix and security guide match the code: index views (`grid`, `blog`, `block`, custom, `?as=`) and `panel header_action:` are supported, the `rate_limited` error returns `429` with `Retry-After`, and the locking section describes the nested-row digest of `updated_at` tokens. The impersonation banner row is gone (it isn't an ActiveAdmin construct), and CONTRIBUTING asks for guide updates alongside support changes.
+
 ## 0.5.0
 
 ### Changed
