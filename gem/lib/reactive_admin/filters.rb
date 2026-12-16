@@ -56,7 +56,9 @@ module ReactiveAdmin
       when :select then choice(base, "select", name, opts)
       when :check_boxes then choice(base, "checkboxes", name, opts)
       when :datalist, :typeahead then choice(base, "typeahead", name, opts)
-      else raise ArgumentError, "unsupported filter type #{type}"
+      else
+        built_in = AA.custom_filter_type(type) or raise ArgumentError, "unsupported filter type #{type}"
+        build(name, opts.merge(as: built_in))
       end
     end
 
