@@ -89,7 +89,7 @@ columns do
 end
 ```
 
-- **Width.** Columns sit side by side when their container is wide enough: two from 48rem, three from 64rem, and more from 80rem. Below that, they stack. The container is the content area, not the viewport, so the nav rail doesn't squeeze them.
+- **Width.** Columns sit side by side when their container is wide enough: two from 42rem, three from 64rem, and more from 80rem. Below that, they stack. The container is the content area, not the viewport, so the nav rail doesn't squeeze them.
 - **`span:`.** Each column takes a share of the row in proportion to its span. The default is 1. Spans are reduced to their ratio, so `span: 24` beside `span: 12` is 2:1, and scaled down proportionally when the largest is over 12. A span that isn't a positive integer counts as 1.
 - **`min_width:` and `max_width:`.** These limit a column within its share. A bare number means pixels, as in ActiveAdmin. Only plain lengths (px, rem, em, or %) reach the client. Other values, such as `calc()` or `var()`, are dropped.
 

@@ -29,7 +29,7 @@ describe('columnsLayout', () => {
   it('goes side by side by container width, later with more columns', () => {
     expect([1, 2, 3, 4, 6].map((n) => columnsLayout(Array.from({ length: n }, () => column())).className)).toEqual([
       'grid-cols-(--tracks)',
-      '@3xl:grid-cols-(--tracks)',
+      '@2xl:grid-cols-(--tracks)',
       '@5xl:grid-cols-(--tracks)',
       '@7xl:grid-cols-(--tracks)',
       '@7xl:grid-cols-(--tracks)',

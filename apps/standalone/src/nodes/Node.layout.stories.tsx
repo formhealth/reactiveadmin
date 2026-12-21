@@ -240,6 +240,54 @@ export const ColumnMinWidthStacked: Story = {
   },
 }
 
+const details = panel('Details', {
+  type: 'attributes_table',
+  rows: ['Role', 'Email', 'Initials', 'Time zone', 'Employment type', 'Regions'].map((label, i) => ({
+    label,
+    value: [text(['Editor', 'alex@example.com', 'AR', 'America/Chicago', 'Full time', 'North, South, Central'][i])],
+  })),
+})
+const column = (children: NodeData[], span?: number): NodeData => ({ type: 'column', span, children })
+
+// A record page laid out with AA's `columns`: details beside a column twice as wide that holds its own pair. As in
+// classic, the pair stays side by side in a 2/3 column of a laptop-width page.
+export const ColumnsWithNestedPair: Story = {
+  args: {
+    node: {
+      type: 'columns',
+      children: [
+        column([details]),
+        column(
+          [
+            panel('Bio', { type: 'attributes_table', rows: [{ label: 'Photo', value: [link('View')] }, { label: 'Biography', value: [text('Writes about newsrooms.')] }] }),
+            { type: 'columns', children: [column([panel('Tasks', lines('Review draft', 'Schedule interview'))]), column([panel('Task lists', lines('Weekly', 'Onboarding'))])] },
+          ],
+          2,
+        ),
+      ],
+    },
+  },
+  parameters: { viewportSize: { width: 1100, height: 560 } },
+  play: async ({ canvasElement }) => {
+    const width = (title: string) => cardColumn(canvasElement, title).getBoundingClientRect().width
+    const row = canvasElement.querySelector<HTMLElement>('.\\@container')!.getBoundingClientRect().width
+    await expect(width('Details')).toBeGreaterThan(row * 0.3)
+    await expect(width('Bio')).toBeGreaterThan(row * 0.6)
+    await expect(width('Tasks')).toBeGreaterThan(row * 0.25)
+    await expect(cardColumn(canvasElement, 'Tasks').getBoundingClientRect().top).toBe(cardColumn(canvasElement, 'Task lists').getBoundingClientRect().top)
+  },
+}
+
+export const ColumnsWithNestedPairStacked: Story = {
+  ...ColumnsWithNestedPair,
+  parameters: { viewportSize: { width: 600, height: 900 } },
+  play: async ({ canvasElement }) => {
+    const box = (title: string) => cardColumn(canvasElement, title).getBoundingClientRect()
+    await expect(box('Bio').top).toBeGreaterThan(box('Details').bottom)
+    await expect(box('Task lists').top).toBeGreaterThan(box('Tasks').bottom)
+  },
+}
+
 export const OrderedList: Story = {
   args: { node: { type: 'list', ordered: true, children: [{ type: 'list_item', children: [text('Verify sources')] }, { type: 'list_item', children: [text('Schedule intake')] }] } },
   parameters: { viewportSize: { width: 500, height: 160 } },
