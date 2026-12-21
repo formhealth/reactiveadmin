@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import type { Node as NodeData } from '@/api/generated/model'
 
 // Columns go side by side by the width of the box they sit in, not the viewport (the nav rail takes 18rem of it):
-// two from 48rem, three from 64rem, more from 80rem, so none is narrower than about 20rem.
-const SIDE_BY_SIDE = ['grid-cols-(--tracks)', 'grid-cols-(--tracks)', '@3xl:grid-cols-(--tracks)', '@5xl:grid-cols-(--tracks)', '@7xl:grid-cols-(--tracks)']
+// two from 42rem, three from 64rem, more from 80rem, so none is narrower than about 20rem.
+const SIDE_BY_SIDE = ['grid-cols-(--tracks)', 'grid-cols-(--tracks)', '@2xl:grid-cols-(--tracks)', '@5xl:grid-cols-(--tracks)', '@7xl:grid-cols-(--tracks)']
 
 // AA's percentages are of the whole row; inside a column's grid area they'd be of its share.
 const ofRow = (length: string) => length.replace(/%$/, 'cqw')
