@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/fetcher'
 import { getGetSessionQueryOptions } from '@/api/generated/core'
 import type { Manifest, ResourceSummary, Session } from '@/api/generated/model'
+import { session as signedIn } from '@/mocks/forms'
 import { boundedSession, lacksScreen, leaveIfUnavailable } from './boot'
 
-const session = (ui?: Session['ui']) => () => Promise.resolve({ ui })
+const session = (ui?: Session['ui']) => () => Promise.resolve({ ...signedIn, ui })
 
 describe('leaveIfUnavailable', () => {
-  const run = (read: () => Promise<Pick<Session, 'ui'>>, hosted = true) => {
+  const run = (read: () => Promise<Session>, hosted = true) => {
     const go = vi.fn()
     const store = vi.fn()
     return leaveIfUnavailable(read, hosted, go, store).then((leaving) => ({ leaving, go, store }))

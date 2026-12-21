@@ -75,7 +75,7 @@ import { apiFetch } from '../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
@@ -84,10 +84,10 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
       ? source.entries()
       : Symbol.iterator in source
         ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | readonly string[] | undefined>(source);
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
@@ -135,9 +135,10 @@ export const getManifest = async ( options?: Parameters<typeof apiFetch>[1]): Pr
 
 
 export const getGetManifestQueryKey = () => {
-    return [
+    const queryKey = [
     `/admin/_manifest`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getManifest>>, ErrorResponse>;
     }
 
 
@@ -156,7 +157,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getManifest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getManifest>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getManifest>>, TError> }
 }
 
 export type GetManifestQueryResult = NonNullable<Awaited<ReturnType<typeof getManifest>>>
@@ -172,7 +173,7 @@ export function useGetManifest<TData = Awaited<ReturnType<typeof getManifest>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getManifest>>, TError> }
 export function useGetManifest<TData = Awaited<ReturnType<typeof getManifest>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManifest>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -182,19 +183,19 @@ export function useGetManifest<TData = Awaited<ReturnType<typeof getManifest>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getManifest>>, TError> }
 export function useGetManifest<TData = Awaited<ReturnType<typeof getManifest>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManifest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getManifest>>, TError> }
 export function useGetManifest<TData = Awaited<ReturnType<typeof getManifest>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getManifest>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getManifest>>, TError> } {
 
   const queryOptions = getGetManifestQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getManifest>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -232,9 +233,10 @@ export const getOpenApi = async ( options?: Parameters<typeof apiFetch>[1]): Pro
 
 
 export const getGetOpenApiQueryKey = () => {
-    return [
+    const queryKey = [
     `/admin/_openapi`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOpenApi>>, ErrorResponse | RateLimitedResponse>;
     }
 
 
@@ -253,7 +255,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOpenApi>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOpenApi>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenApi>>, TError> }
 }
 
 export type GetOpenApiQueryResult = NonNullable<Awaited<ReturnType<typeof getOpenApi>>>
@@ -270,7 +272,7 @@ export function useGetOpenApi<TData = Awaited<ReturnType<typeof getOpenApi>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenApi>>, TError> }
 /** An OpenAPI 3.1 document of this host's admin API, limited to the resources, pages and actions the signed-in user may use. Answers plain application/json (the vnd format is accepted too) so docs viewers can fetch it. It is typed from declarations only: never record data, option values, or anything masked or not exposed. Cached per code version and permission fingerprint. */
 export function useGetOpenApi<TData = Awaited<ReturnType<typeof getOpenApi>>, TError = ErrorResponse | RateLimitedResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenApi>>, TError, TData>> & Pick<
@@ -281,21 +283,21 @@ export function useGetOpenApi<TData = Awaited<ReturnType<typeof getOpenApi>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenApi>>, TError> }
 /** An OpenAPI 3.1 document of this host's admin API, limited to the resources, pages and actions the signed-in user may use. Answers plain application/json (the vnd format is accepted too) so docs viewers can fetch it. It is typed from declarations only: never record data, option values, or anything masked or not exposed. Cached per code version and permission fingerprint. */
 export function useGetOpenApi<TData = Awaited<ReturnType<typeof getOpenApi>>, TError = ErrorResponse | RateLimitedResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenApi>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenApi>>, TError> }
 /** An OpenAPI 3.1 document of this host's admin API, limited to the resources, pages and actions the signed-in user may use. Answers plain application/json (the vnd format is accepted too) so docs viewers can fetch it. It is typed from declarations only: never record data, option values, or anything masked or not exposed. Cached per code version and permission fingerprint. */
 export function useGetOpenApi<TData = Awaited<ReturnType<typeof getOpenApi>>, TError = ErrorResponse | RateLimitedResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpenApi>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenApi>>, TError> } {
 
   const queryOptions = getGetOpenApiQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOpenApi>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -333,9 +335,10 @@ export const getResourceMeta = async (resource: string, options?: Parameters<typ
 
 
 export const getGetResourceMetaQueryKey = (resource: string,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/_meta`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getResourceMeta>>, ErrorResponse>;
     }
 
 
@@ -354,7 +357,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getResourceMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getResourceMeta>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResourceMeta>>, TError> }
 }
 
 export type GetResourceMetaQueryResult = NonNullable<Awaited<ReturnType<typeof getResourceMeta>>>
@@ -371,7 +374,7 @@ export function useGetResourceMeta<TData = Awaited<ReturnType<typeof getResource
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResourceMeta>>, TError> }
 /** Full metadata for one resource (filters, scopes, batch actions, action items). Cached server-side per resource and permission set; clients fetch on first visit and prefetch on menu hover. */
 export function useGetResourceMeta<TData = Awaited<ReturnType<typeof getResourceMeta>>, TError = ErrorResponse>(
  resource: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResourceMeta>>, TError, TData>> & Pick<
@@ -382,21 +385,21 @@ export function useGetResourceMeta<TData = Awaited<ReturnType<typeof getResource
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResourceMeta>>, TError> }
 /** Full metadata for one resource (filters, scopes, batch actions, action items). Cached server-side per resource and permission set; clients fetch on first visit and prefetch on menu hover. */
 export function useGetResourceMeta<TData = Awaited<ReturnType<typeof getResourceMeta>>, TError = ErrorResponse>(
  resource: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResourceMeta>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResourceMeta>>, TError> }
 /** Full metadata for one resource (filters, scopes, batch actions, action items). Cached server-side per resource and permission set; clients fetch on first visit and prefetch on menu hover. */
 export function useGetResourceMeta<TData = Awaited<ReturnType<typeof getResourceMeta>>, TError = ErrorResponse>(
  resource: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getResourceMeta>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResourceMeta>>, TError> } {
 
   const queryOptions = getGetResourceMetaQueryOptions(resource,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getResourceMeta>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -444,9 +447,10 @@ export const getPage = async (page: string,
 
 export const getGetPageQueryKey = (page: string,
     params?: GetPageParams,) => {
-    return [
+    const queryKey = [
     `/admin/_pages/${page}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPage>>, ErrorResponse>;
     }
 
 
@@ -466,7 +470,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: page !== null && page !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: page !== null && page !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPage>>, TError> }
 }
 
 export type GetPageQueryResult = NonNullable<Awaited<ReturnType<typeof getPage>>>
@@ -484,7 +488,7 @@ export function useGetPage<TData = Awaited<ReturnType<typeof getPage>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPage>>, TError> }
 /** An AA register_page rendered through the fallback ladder (content walked into nodes; forms native when Formtastic, otherwise frame/iframe nodes). A page whose content has a GET form (a `form` node with `action.method` get) reads that form's fields from the query string, named as the form's field `params`; the response is the page with those results. */
 export function useGetPage<TData = Awaited<ReturnType<typeof getPage>>, TError = ErrorResponse>(
  page: string,
@@ -496,23 +500,23 @@ export function useGetPage<TData = Awaited<ReturnType<typeof getPage>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPage>>, TError> }
 /** An AA register_page rendered through the fallback ladder (content walked into nodes; forms native when Formtastic, otherwise frame/iframe nodes). A page whose content has a GET form (a `form` node with `action.method` get) reads that form's fields from the query string, named as the form's field `params`; the response is the page with those results. */
 export function useGetPage<TData = Awaited<ReturnType<typeof getPage>>, TError = ErrorResponse>(
  page: string,
     params?: GetPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPage>>, TError> }
 /** An AA register_page rendered through the fallback ladder (content walked into nodes; forms native when Formtastic, otherwise frame/iframe nodes). A page whose content has a GET form (a `form` node with `action.method` get) reads that form's fields from the query string, named as the form's field `params`; the response is the page with those results. */
 export function useGetPage<TData = Awaited<ReturnType<typeof getPage>>, TError = ErrorResponse>(
  page: string,
     params?: GetPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPage>>, TError> } {
 
   const queryOptions = getGetPageQueryOptions(page,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPage>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -563,9 +567,10 @@ export const getRecordValue = async (resource: string,
 export const getGetRecordValueQueryKey = (resource: string,
     id: string,
     params?: GetRecordValueParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/${id}/_value`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecordValue>>, ErrorResponse | RateLimitedResponse>;
     }
 
 
@@ -586,7 +591,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecordValue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecordValue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecordValue>>, TError> }
 }
 
 export type GetRecordValueQueryResult = NonNullable<Awaited<ReturnType<typeof getRecordValue>>>
@@ -605,7 +610,7 @@ export function useGetRecordValue<TData = Awaited<ReturnType<typeof getRecordVal
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecordValue>>, TError> }
 /** Full value of a summarized json node or truncated text node (Node.expand_path). Audited server-side as a sensitive-data view; never cached. Call the expand_path exactly as given: it carries the signed token. A missing, forged, expired or other-user token answers 403 forbidden. */
 export function useGetRecordValue<TData = Awaited<ReturnType<typeof getRecordValue>>, TError = ErrorResponse | RateLimitedResponse>(
  resource: string,
@@ -618,25 +623,25 @@ export function useGetRecordValue<TData = Awaited<ReturnType<typeof getRecordVal
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecordValue>>, TError> }
 /** Full value of a summarized json node or truncated text node (Node.expand_path). Audited server-side as a sensitive-data view; never cached. Call the expand_path exactly as given: it carries the signed token. A missing, forged, expired or other-user token answers 403 forbidden. */
 export function useGetRecordValue<TData = Awaited<ReturnType<typeof getRecordValue>>, TError = ErrorResponse | RateLimitedResponse>(
  resource: string,
     id: string,
     params: GetRecordValueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecordValue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecordValue>>, TError> }
 /** Full value of a summarized json node or truncated text node (Node.expand_path). Audited server-side as a sensitive-data view; never cached. Call the expand_path exactly as given: it carries the signed token. A missing, forged, expired or other-user token answers 403 forbidden. */
 export function useGetRecordValue<TData = Awaited<ReturnType<typeof getRecordValue>>, TError = ErrorResponse | RateLimitedResponse>(
  resource: string,
     id: string,
     params: GetRecordValueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecordValue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecordValue>>, TError> } {
 
   const queryOptions = getGetRecordValueQueryOptions(resource,id,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecordValue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -674,9 +679,10 @@ export const getSession = async ( options?: Parameters<typeof apiFetch>[1]): Pro
 
 
 export const getGetSessionQueryKey = () => {
-    return [
+    const queryKey = [
     `/admin/_session`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSession>>, ErrorResponse>;
     }
 
 
@@ -695,7 +701,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
 }
 
 export type GetSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getSession>>>
@@ -712,7 +718,7 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
 /** Current user plus the CSRF token to send as `X-CSRF-Token` on every write (CSRF stays enforced; a missing/stale token yields 422 `invalid_csrf`). */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>> & Pick<
@@ -723,21 +729,21 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
 /** Current user plus the CSRF token to send as `X-CSRF-Token` on every write (CSRF stays enforced; a missing/stale token yields 422 `invalid_csrf`). */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> }
 /** Current user plus the CSRF token to send as `X-CSRF-Token` on every write (CSRF stays enforced; a missing/stale token yields 422 `invalid_csrf`). */
 export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> } {
 
   const queryOptions = getGetSessionQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSession>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1019,9 +1025,10 @@ export const getOptions = async (resource: string,
 
 export const getGetOptionsQueryKey = (resource: string,
     params?: GetOptionsParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/_options`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOptions>>, ErrorResponse | RateLimitedResponse>;
     }
 
 
@@ -1041,7 +1048,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOptions>>, TError> }
 }
 
 export type GetOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getOptions>>>
@@ -1068,7 +1075,7 @@ export function useGetOptions<TData = Awaited<ReturnType<typeof getOptions>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOptions>>, TError> }
 /**
  * Typeahead source for a filter or form control whose collection is too large to inline
  * (`Filter.options_path` / `FormField.options_path` already carry field, context and id).
@@ -1089,7 +1096,7 @@ export function useGetOptions<TData = Awaited<ReturnType<typeof getOptions>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOptions>>, TError> }
 /**
  * Typeahead source for a filter or form control whose collection is too large to inline
  * (`Filter.options_path` / `FormField.options_path` already carry field, context and id).
@@ -1104,7 +1111,7 @@ export function useGetOptions<TData = Awaited<ReturnType<typeof getOptions>>, TE
  resource: string,
     params: GetOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOptions>>, TError> }
 /**
  * Typeahead source for a filter or form control whose collection is too large to inline
  * (`Filter.options_path` / `FormField.options_path` already carry field, context and id).
@@ -1119,11 +1126,11 @@ export function useGetOptions<TData = Awaited<ReturnType<typeof getOptions>>, TE
  resource: string,
     params: GetOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOptions>>, TError> } {
 
   const queryOptions = getGetOptionsQueryOptions(resource,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOptions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1171,9 +1178,10 @@ export const getLabels = async (resource: string,
 
 export const getGetLabelsQueryKey = (resource: string,
     params?: GetLabelsParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/_labels`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getLabels>>, ErrorResponse>;
     }
 
 
@@ -1193,7 +1201,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLabels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLabels>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLabels>>, TError> }
 }
 
 export type GetLabelsQueryResult = NonNullable<Awaited<ReturnType<typeof getLabels>>>
@@ -1211,7 +1219,7 @@ export function useGetLabels<TData = Awaited<ReturnType<typeof getLabels>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLabels>>, TError> }
 /** Display names of records by id, for the command palette's recents. Returns only resource, id and display_name. Each record needs READ (the same finder and authorization as show); missing or refused ids are omitted. At most 20 ids are looked up. Top-level resources only: a resource nested under a required parent has no _labels route. Metadata, so it may be sent as a background request; it is not a view of the record. */
 export function useGetLabels<TData = Awaited<ReturnType<typeof getLabels>>, TError = ErrorResponse>(
  resource: string,
@@ -1223,23 +1231,23 @@ export function useGetLabels<TData = Awaited<ReturnType<typeof getLabels>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLabels>>, TError> }
 /** Display names of records by id, for the command palette's recents. Returns only resource, id and display_name. Each record needs READ (the same finder and authorization as show); missing or refused ids are omitted. At most 20 ids are looked up. Top-level resources only: a resource nested under a required parent has no _labels route. Metadata, so it may be sent as a background request; it is not a view of the record. */
 export function useGetLabels<TData = Awaited<ReturnType<typeof getLabels>>, TError = ErrorResponse>(
  resource: string,
     params: GetLabelsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLabels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLabels>>, TError> }
 /** Display names of records by id, for the command palette's recents. Returns only resource, id and display_name. Each record needs READ (the same finder and authorization as show); missing or refused ids are omitted. At most 20 ids are looked up. Top-level resources only: a resource nested under a required parent has no _labels route. Metadata, so it may be sent as a background request; it is not a view of the record. */
 export function useGetLabels<TData = Awaited<ReturnType<typeof getLabels>>, TError = ErrorResponse>(
  resource: string,
     params: GetLabelsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLabels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLabels>>, TError> } {
 
   const queryOptions = getGetLabelsQueryOptions(resource,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLabels>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1302,9 +1310,10 @@ export const lookupOptions = async (resource: string,
 
 export const getLookupOptionsQueryKey = (resource: string,
     params?: LookupOptionsParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/_options/lookup`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof lookupOptions>>, ErrorResponse | RateLimitedResponse>;
     }
 
 
@@ -1324,7 +1333,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lookupOptions>>, TError> }
 }
 
 export type LookupOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof lookupOptions>>>
@@ -1348,7 +1357,7 @@ export function useLookupOptions<TData = Awaited<ReturnType<typeof lookupOptions
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lookupOptions>>, TError> }
 /**
  * Labels for the selected values of several typeahead fields in one request, so a form with many
  * typeaheads costs one call. Same sources, authorization (READ) and policy scoping as `_options`; a
@@ -1366,7 +1375,7 @@ export function useLookupOptions<TData = Awaited<ReturnType<typeof lookupOptions
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lookupOptions>>, TError> }
 /**
  * Labels for the selected values of several typeahead fields in one request, so a form with many
  * typeaheads costs one call. Same sources, authorization (READ) and policy scoping as `_options`; a
@@ -1378,7 +1387,7 @@ export function useLookupOptions<TData = Awaited<ReturnType<typeof lookupOptions
  resource: string,
     params: LookupOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lookupOptions>>, TError> }
 /**
  * Labels for the selected values of several typeahead fields in one request, so a form with many
  * typeaheads costs one call. Same sources, authorization (READ) and policy scoping as `_options`; a
@@ -1390,11 +1399,11 @@ export function useLookupOptions<TData = Awaited<ReturnType<typeof lookupOptions
  resource: string,
     params: LookupOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lookupOptions>>, TError> } {
 
   const queryOptions = getLookupOptionsQueryOptions(resource,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof lookupOptions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1429,9 +1438,10 @@ export const getNewForm = async (resource: string, options?: Parameters<typeof a
 
 
 export const getGetNewFormQueryKey = (resource: string,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/new`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getNewForm>>, ErrorResponse>;
     }
 
 
@@ -1450,7 +1460,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNewForm>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNewForm>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNewForm>>, TError> }
 }
 
 export type GetNewFormQueryResult = NonNullable<Awaited<ReturnType<typeof getNewForm>>>
@@ -1466,7 +1476,7 @@ export function useGetNewForm<TData = Awaited<ReturnType<typeof getNewForm>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNewForm>>, TError> }
 export function useGetNewForm<TData = Awaited<ReturnType<typeof getNewForm>>, TError = ErrorResponse>(
  resource: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNewForm>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1476,19 +1486,19 @@ export function useGetNewForm<TData = Awaited<ReturnType<typeof getNewForm>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNewForm>>, TError> }
 export function useGetNewForm<TData = Awaited<ReturnType<typeof getNewForm>>, TError = ErrorResponse>(
  resource: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNewForm>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNewForm>>, TError> }
 export function useGetNewForm<TData = Awaited<ReturnType<typeof getNewForm>>, TError = ErrorResponse>(
  resource: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNewForm>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNewForm>>, TError> } {
 
   const queryOptions = getGetNewFormQueryOptions(resource,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNewForm>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1526,9 +1536,10 @@ export const getEditForm = async (resource: string,
 
 export const getGetEditFormQueryKey = (resource: string,
     id: string,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/${id}/edit`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getEditForm>>, ErrorResponse>;
     }
 
 
@@ -1548,7 +1559,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEditForm>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEditForm>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEditForm>>, TError> }
 }
 
 export type GetEditFormQueryResult = NonNullable<Awaited<ReturnType<typeof getEditForm>>>
@@ -1565,7 +1576,7 @@ export function useGetEditForm<TData = Awaited<ReturnType<typeof getEditForm>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEditForm>>, TError> }
 export function useGetEditForm<TData = Awaited<ReturnType<typeof getEditForm>>, TError = ErrorResponse>(
  resource: string,
     id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEditForm>>, TError, TData>> & Pick<
@@ -1576,21 +1587,21 @@ export function useGetEditForm<TData = Awaited<ReturnType<typeof getEditForm>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEditForm>>, TError> }
 export function useGetEditForm<TData = Awaited<ReturnType<typeof getEditForm>>, TError = ErrorResponse>(
  resource: string,
     id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEditForm>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEditForm>>, TError> }
 export function useGetEditForm<TData = Awaited<ReturnType<typeof getEditForm>>, TError = ErrorResponse>(
  resource: string,
     id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEditForm>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEditForm>>, TError> } {
 
   const queryOptions = getGetEditFormQueryOptions(resource,id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEditForm>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1649,9 +1660,10 @@ export const getRunMemberActionGetQueryKey = (resource: string,
     id: string,
     action: string,
     params?: RunMemberActionGetParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/${id}/${action}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof runMemberActionGet>>, ErrorResponse | UnsupportedResponse>;
     }
 
 
@@ -1673,7 +1685,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined && action !== null && action !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runMemberActionGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined && action !== null && action !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof runMemberActionGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runMemberActionGet>>, TError> }
 }
 
 export type RunMemberActionGetQueryResult = NonNullable<Awaited<ReturnType<typeof runMemberActionGet>>>
@@ -1700,7 +1712,7 @@ export function useRunMemberActionGet<TData = Awaited<ReturnType<typeof runMembe
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runMemberActionGet>>, TError> }
 /**
  * A GET member action. Its template answers as a FormResponse (a form) or a PageResponse (read-only
  * content), as `Action.view` says; with `context=template` and `field`, that template form field's options
@@ -1721,7 +1733,7 @@ export function useRunMemberActionGet<TData = Awaited<ReturnType<typeof runMembe
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runMemberActionGet>>, TError> }
 /**
  * A GET member action. Its template answers as a FormResponse (a form) or a PageResponse (read-only
  * content), as `Action.view` says; with `context=template` and `field`, that template form field's options
@@ -1736,7 +1748,7 @@ export function useRunMemberActionGet<TData = Awaited<ReturnType<typeof runMembe
     action: string,
     params?: RunMemberActionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runMemberActionGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runMemberActionGet>>, TError> }
 /**
  * A GET member action. Its template answers as a FormResponse (a form) or a PageResponse (read-only
  * content), as `Action.view` says; with `context=template` and `field`, that template form field's options
@@ -1751,11 +1763,11 @@ export function useRunMemberActionGet<TData = Awaited<ReturnType<typeof runMembe
     action: string,
     params?: RunMemberActionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof runMemberActionGet>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runMemberActionGet>>, TError> } {
 
   const queryOptions = getRunMemberActionGetQueryOptions(resource,id,action,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof runMemberActionGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2206,9 +2218,10 @@ export const listRecords = async (resource: string,
 
 export const getListRecordsQueryKey = (resource: string,
     params?: ListRecordsParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRecords>>, BadRequestResponse | ErrorResponse>;
     }
 
 
@@ -2228,7 +2241,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecords>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecords>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecords>>, TError> }
 }
 
 export type ListRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecords>>>
@@ -2245,7 +2258,7 @@ export function useListRecords<TData = Awaited<ReturnType<typeof listRecords>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecords>>, TError> }
 export function useListRecords<TData = Awaited<ReturnType<typeof listRecords>>, TError = BadRequestResponse | ErrorResponse>(
  resource: string,
     params?: ListRecordsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecords>>, TError, TData>> & Pick<
@@ -2256,21 +2269,21 @@ export function useListRecords<TData = Awaited<ReturnType<typeof listRecords>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecords>>, TError> }
 export function useListRecords<TData = Awaited<ReturnType<typeof listRecords>>, TError = BadRequestResponse | ErrorResponse>(
  resource: string,
     params?: ListRecordsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecords>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecords>>, TError> }
 export function useListRecords<TData = Awaited<ReturnType<typeof listRecords>>, TError = BadRequestResponse | ErrorResponse>(
  resource: string,
     params?: ListRecordsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecords>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecords>>, TError> } {
 
   const queryOptions = getListRecordsQueryOptions(resource,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecords>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2329,9 +2342,10 @@ export const exportRecordsCsv = async (resource: string,
 
 export const getExportRecordsCsvQueryKey = (resource: string,
     params?: ExportRecordsCsvParams,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}.csv`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, BadRequestResponse | ErrorResponse | RateLimitedResponse>;
     }
 
 
@@ -2351,7 +2365,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportRecordsCsv>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportRecordsCsv>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, TError> }
 }
 
 export type ExportRecordsCsvQueryResult = NonNullable<Awaited<ReturnType<typeof exportRecordsCsv>>>
@@ -2369,7 +2383,7 @@ export function useExportRecordsCsv<TData = Awaited<ReturnType<typeof exportReco
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, TError> }
 /** AA's streamed CSV export (`csv do` block, current q/scope/order, all pages). Without a `csv` block it takes the index block's attribute columns, else the secure default columns. Only when `ResourceMeta.download_formats` includes csv; otherwise 403. 422 when the export is refused: more rows than `max_export_rows`, or, under strict defaults, no `csv` block and no table index block to take columns from. Errors are JSON as elsewhere. */
 export function useExportRecordsCsv<TData = Awaited<ReturnType<typeof exportRecordsCsv>>, TError = BadRequestResponse | ErrorResponse | RateLimitedResponse>(
  resource: string,
@@ -2381,23 +2395,23 @@ export function useExportRecordsCsv<TData = Awaited<ReturnType<typeof exportReco
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, TError> }
 /** AA's streamed CSV export (`csv do` block, current q/scope/order, all pages). Without a `csv` block it takes the index block's attribute columns, else the secure default columns. Only when `ResourceMeta.download_formats` includes csv; otherwise 403. 422 when the export is refused: more rows than `max_export_rows`, or, under strict defaults, no `csv` block and no table index block to take columns from. Errors are JSON as elsewhere. */
 export function useExportRecordsCsv<TData = Awaited<ReturnType<typeof exportRecordsCsv>>, TError = BadRequestResponse | ErrorResponse | RateLimitedResponse>(
  resource: string,
     params?: ExportRecordsCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportRecordsCsv>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, TError> }
 /** AA's streamed CSV export (`csv do` block, current q/scope/order, all pages). Without a `csv` block it takes the index block's attribute columns, else the secure default columns. Only when `ResourceMeta.download_formats` includes csv; otherwise 403. 422 when the export is refused: more rows than `max_export_rows`, or, under strict defaults, no `csv` block and no table index block to take columns from. Errors are JSON as elsewhere. */
 export function useExportRecordsCsv<TData = Awaited<ReturnType<typeof exportRecordsCsv>>, TError = BadRequestResponse | ErrorResponse | RateLimitedResponse>(
  resource: string,
     params?: ExportRecordsCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportRecordsCsv>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, TError> } {
 
   const queryOptions = getExportRecordsCsvQueryOptions(resource,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportRecordsCsv>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2435,9 +2449,10 @@ export const getRecord = async (resource: string,
 
 export const getGetRecordQueryKey = (resource: string,
     id: string,) => {
-    return [
+    const queryKey = [
     `/admin/${resource}/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecord>>, ErrorResponse>;
     }
 
 
@@ -2457,7 +2472,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecord>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: resource !== null && resource !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecord>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecord>>, TError> }
 }
 
 export type GetRecordQueryResult = NonNullable<Awaited<ReturnType<typeof getRecord>>>
@@ -2474,7 +2489,7 @@ export function useGetRecord<TData = Awaited<ReturnType<typeof getRecord>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecord>>, TError> }
 export function useGetRecord<TData = Awaited<ReturnType<typeof getRecord>>, TError = ErrorResponse>(
  resource: string,
     id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecord>>, TError, TData>> & Pick<
@@ -2485,21 +2500,21 @@ export function useGetRecord<TData = Awaited<ReturnType<typeof getRecord>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecord>>, TError> }
 export function useGetRecord<TData = Awaited<ReturnType<typeof getRecord>>, TError = ErrorResponse>(
  resource: string,
     id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecord>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecord>>, TError> }
 export function useGetRecord<TData = Awaited<ReturnType<typeof getRecord>>, TError = ErrorResponse>(
  resource: string,
     id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecord>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecord>>, TError> } {
 
   const queryOptions = getGetRecordQueryOptions(resource,id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecord>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
