@@ -3,17 +3,18 @@ module ReactiveAdmin
   # authorization of the admin itself and CSRF apply; the user approving is ReactiveAdmin.current_user.
   class OauthConsentsController < ApiController
     protect_from_forgery with: :exception
-    before_action { head :not_found unless Mcp::OAuth.enabled? }
+    prepend_before_action { head :not_found unless Mcp::OAuth.enabled? }
     before_action :authorize_root!
+    # The host's policy for the consent page governs approving too, not only seeing the page.
+    before_action { authorize!(AA::Auth::READ, Mcp::OAuth.consent_page) }
     before_action :require_same_origin
-    after_action { response.headers["X-Frame-Options"] = "DENY" }
 
     def create
       request_params = Mcp::OAuth.open_request(params[:mcp_request])
       return render(plain: "This request expired. Start again from your MCP client.", status: :bad_request) unless request_params
 
       user = ReactiveAdmin.current_user(self)
-      unless approvable?(user)
+      unless Mcp::OAuth.approvable?(user, request) && Mcp::OAuth.client(request_params["client_id"])
         return render(plain: "You can't approve MCP access right now.", status: :forbidden)
       end
 
@@ -29,10 +30,6 @@ module ReactiveAdmin
     end
 
     private
-
-    def approvable?(user)
-      user && ReactiveAdmin.config.mcp.enabled_for?(user) && Mcp::OAuth.eligible?(user, request:, consented_at: Time.current)
-    end
 
     # Belt and braces over the CSRF token: only this site's own pages may submit an approval.
     def require_same_origin

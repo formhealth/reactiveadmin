@@ -13,7 +13,7 @@ module ReactiveAdmin
 
     def authorize
       request_params = Mcp::OAuth.authorization_request(params.to_unsafe_h)
-      redirect_to Mcp::OAuth.consent_url(request_params), allow_other_host: false
+      redirect_to Mcp::OAuth.consent_url(request_params), allow_other_host: true
     rescue Mcp::OAuth::Error => e
       rejected(e)
       if e.redirectable?
@@ -36,7 +36,9 @@ module ReactiveAdmin
     private
 
     def rejected(error)
-      Audit.publish(:oauth_rejected, self, user_id: nil, client_id: params[:client_id].presence&.to_s, channel: "oauth", status: "rejected", error: error.code)
+      # Anyone can call these endpoints, so only an allowlisted client_id reaches the audit trail.
+      client_id = params[:client_id] if params[:client_id].is_a?(String) && Mcp::OAuth.client(params[:client_id])
+      Audit.publish(:oauth_rejected, self, user_id: nil, client_id:, channel: "oauth", status: "rejected", error: error.code)
     end
   end
 end

@@ -12,19 +12,15 @@ module ReactiveAdmin
           return @view.para("Connect an MCP client to #{OAuth.resource}. Access lasts #{hours} hours, then the client asks again.") if reference.blank?
 
           request = OAuth.open_request(reference)
-          return @view.para("This request expired. Start again from your MCP client.") unless request
+          return @view.para("This request expired. Start again from your MCP client.") unless request && OAuth.enabled? && OAuth.client(request["client_id"])
 
           user = ReactiveAdmin.current_user(@view.controller)
-          return @view.para("You can't approve MCP access right now.") unless approvable?(user)
+          return @view.para("You can't approve MCP access right now.") unless OAuth.approvable?(user, @view.request)
 
           ask(request, reference, user)
         end
 
         private
-
-        def approvable?(user)
-          user && ReactiveAdmin.config.mcp.enabled_for?(user) && OAuth.eligible?(user, request: @view.request, consented_at: Time.current)
-        end
 
         def ask(request, reference, user)
           callback = request["redirect_uri"].delete_prefix("http://")

@@ -80,6 +80,8 @@ RSpec.describe "MCP OAuth", type: :request do
       expect(response).to have_http_status(:not_found)
       post "/oauth/token"
       expect(response).to have_http_status(:not_found)
+      post "/oauth/authorize", params: {mcp_request: "x", decision: "allow"}
+      expect(response).to have_http_status(:not_found)
     end
   end
 
@@ -103,7 +105,8 @@ RSpec.describe "MCP OAuth", type: :request do
       "an unknown client" => {client_id: "https://other.example/meta.json"},
       "a non-loopback redirect" => {redirect_uri: "https://evil.example/callback"},
       "a loopback lookalike" => {redirect_uri: "http://127.0.0.1@evil.example/callback"},
-      "an oversized state" => {state: "s" * 129}
+      "an oversized state" => {state: "s" * 129},
+      "a repeated parameter" => {state: %w[a b]}
     }.each do |name, params|
       it "refuses #{name} in place, without redirecting" do
         get "/oauth/authorize", params: authorize_params.merge(params)
@@ -149,6 +152,15 @@ RSpec.describe "MCP OAuth", type: :request do
       )
     end
 
+    it "can't be framed in the classic admin" do
+      reference = consent_reference
+      sign_in admin
+      get "/admin/mcp_access", params: {mcp_request: reference}
+
+      expect(response.body).to include("Authorize")
+      expect(response.headers["X-Frame-Options"]).to eq "DENY"
+    end
+
     it "says a tampered or expired request expired" do
       reference = consent_reference
       sign_in admin
@@ -186,7 +198,6 @@ RSpec.describe "MCP OAuth", type: :request do
       expect(response).to have_http_status(:see_other)
       expect(location).to start_with("#{redirect_uri}?")
       expect(query(location)).to include("code" => be_present, "state" => "xyz", "iss" => "http://www.example.com")
-      expect(response.headers["X-Frame-Options"]).to eq "DENY"
       expect(events.last).to have_attributes(kind: "oauth_authorized", user_id: admin.id, client_id:, channel: "oauth")
     end
 
@@ -206,6 +217,20 @@ RSpec.describe "MCP OAuth", type: :request do
       approve
 
       expect(response).to have_http_status(:forbidden)
+    end
+
+    it "refuses an admin the page's own policy keeps out" do
+      reference = consent_reference
+      allow_any_instance_of(ReactiveAdmin::OauthConsentsController).to receive(:authorized?)
+        .and_wrap_original { |original, action, subject| subject != ReactiveAdmin::Mcp::OAuth.consent_page && original.call(action, subject) }
+      approve(reference:)
+
+      expect(response.location.to_s).not_to start_with(redirect_uri)
+    end
+
+    it "refuses an expired or tampered request" do
+      expect(approve(reference: "#{consent_reference}x")).to be_nil
+      expect(response).to have_http_status(:bad_request)
     end
 
     it "refuses a cross-site submission" do
@@ -282,6 +307,7 @@ RSpec.describe "MCP OAuth", type: :request do
 
       expect(rpc("ping", token:)["result"]).to eq({})
       expect(rpc("tools/list", token:).dig("result", "tools").pluck("name")).not_to include("update_record", "reveal_value")
+      expect(call_tool("list_records", {resource: "posts"}, token:)).to include("resource" => "posts", "records" => [])
     end
 
     it "never authenticates on the raw admin API" do
@@ -312,6 +338,15 @@ RSpec.describe "MCP OAuth", type: :request do
 
       travel(12.hours + 1.second) { rpc("ping", token:) }
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "refuses to boot without its hooks or a consent page" do
+      oauth.eligible = nil
+      expect { ReactiveAdmin::Mcp::OAuth.validate! }.to raise_error(ArgumentError, /eligible/)
+      oauth.eligible = ->(_user, **) { true }
+
+      allow(ReactiveAdmin::Mcp::OAuth).to receive(:consent_page).and_return(nil)
+      expect { ReactiveAdmin::Mcp::OAuth.validate! }.to raise_error(ArgumentError, /connections_page/)
     end
 
     it "keeps codes and tokens out of the logs" do
