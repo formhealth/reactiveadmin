@@ -83,10 +83,18 @@ module ReactiveAdmin
         rescue URI::InvalidURIError
           raise ArgumentError, "mcp.oauth.issuer is not a URL"
         end
-        raise ArgumentError, "mcp.oauth.issuer must be an origin like https://admin.example.com" unless %w[http https].include?(uri.scheme) && uri.host && uri.path.empty? && !uri.query
+        origin = %w[http https].include?(uri.scheme) && uri.host && uri.path.empty? && !uri.query && !uri.fragment && !uri.userinfo
+        raise ArgumentError, "mcp.oauth.issuer must be an origin like https://admin.example.com" unless origin
+        # Codes, verifiers and tokens cross the wire at the token endpoint.
+        raise ArgumentError, "mcp.oauth.issuer must use https outside development and test" unless uri.scheme == "https" || Rails.env.local?
         raise ArgumentError, "mcp.oauth.eligible is required" unless config.eligible.respond_to?(:call)
         raise ArgumentError, "mcp.oauth.find_user is required" unless config.find_user.respond_to?(:call)
         raise ArgumentError, "mcp.oauth needs mcp.read_scope" if scope.blank?
+        # Its tokens hold only the read scope, which must not also grant writes or full values.
+        mcp = ReactiveAdmin.config.mcp
+        {write_scope: mcp.write_scope, reveal_scope: mcp.reveal_scope}.each do |name, required|
+          raise ArgumentError, "mcp.oauth needs an mcp.#{name} distinct from the read scope" if required.to_s.strip.empty? || required.to_s.strip == scope.to_s.strip
+        end
         raise ArgumentError, "mcp.oauth needs a page that calls ReactiveAdmin::Mcp::OAuth.connections_page" unless consent_page
         # One-time codes are consumed through the cache; a per-process or null cache would let a code be redeemed twice.
         if !Rails.env.local? && [ActiveSupport::Cache::NullStore, ActiveSupport::Cache::MemoryStore].any? { Rails.cache.is_a?(it) }
@@ -128,7 +136,7 @@ module ReactiveAdmin
       def normalize(url)
         uri = URI.parse(url.to_s)
         port = (uri.port == uri.default_port) ? nil : uri.port
-        [uri.scheme&.downcase, uri.host&.downcase, port, uri.path.chomp("/"), uri.query]
+        [uri.scheme&.downcase, uri.host&.downcase, port, uri.path.to_s.chomp("/"), uri.query]
       rescue URI::InvalidURIError
         url.to_s
       end

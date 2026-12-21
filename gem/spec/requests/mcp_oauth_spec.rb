@@ -126,6 +126,7 @@ RSpec.describe "MCP OAuth", type: :request do
       "plain PKCE" => [{code_challenge_method: "plain"}, "invalid_request"],
       "another scope" => [{scope: "admin:write"}, "invalid_scope"],
       "another resource" => [{resource: "http://www.example.com/api/admin/posts"}, "invalid_target"],
+      "an opaque resource" => [{resource: "urn:example"}, "invalid_target"],
       "another response type" => [{response_type: "token"}, "unsupported_response_type"]
     }.each do |name, (params, error)|
       it "sends #{name} back to the client as #{error}" do
@@ -347,6 +348,48 @@ RSpec.describe "MCP OAuth", type: :request do
 
       allow(ReactiveAdmin::Mcp::OAuth).to receive(:consent_page).and_return(nil)
       expect { ReactiveAdmin::Mcp::OAuth.validate! }.to raise_error(ArgumentError, /connections_page/)
+    end
+
+    it "draws and checks nothing for a host that doesn't configure it" do
+      original = oauth.issuer
+      oauth.issuer = nil
+      mcp = ReactiveAdmin.config.mcp
+      saved = mcp.write_scope
+      mcp.write_scope = nil
+      expect(ReactiveAdmin::Mcp::OAuth).not_to receive(:validate!)
+
+      routes = ActionDispatch::Routing::RouteSet.new
+      routes.draw { ReactiveAdmin.routes(self) }
+
+      expect(routes.routes.map { it.path.spec.to_s }.grep(/oauth/)).to be_empty
+      expect(mcp.resource_metadata_url).to be_nil
+    ensure
+      oauth.issuer = original
+      mcp.write_scope = saved
+    end
+
+    it "refuses to boot with an issuer that isn't an https origin, or a write or reveal scope its tokens would hold" do
+      validate = -> { ReactiveAdmin::Mcp::OAuth.validate! }
+      original = oauth.issuer
+      ["https://admin.example.com#x", "https://user@admin.example.com", "https://admin.example.com/admin"].each do |issuer|
+        oauth.issuer = issuer
+        expect(&validate).to raise_error(ArgumentError, /origin/)
+      end
+
+      oauth.issuer = "http://admin.example.com"
+      allow(Rails.env).to receive(:local?).and_return(false)
+      expect(&validate).to raise_error(ArgumentError, /https/)
+      oauth.issuer = original
+      allow(Rails.env).to receive(:local?).and_call_original
+
+      mcp = ReactiveAdmin.config.mcp
+      %i[write_scope reveal_scope].product([nil, " ", "admin:read", :"admin:read"]).each do |name, value|
+        saved = mcp.public_send(name)
+        mcp.public_send(:"#{name}=", value)
+        expect(&validate).to raise_error(ArgumentError, /#{name}/)
+      ensure
+        mcp.public_send(:"#{name}=", saved)
+      end
     end
 
     it "keeps codes and tokens out of the logs" do
