@@ -71,6 +71,9 @@ module ReactiveAdmin
 
     def unsupported!(kind) = unsupported << kind
 
+    # Whether stored values may go out in html this form can't type: see Auth.reveals?.
+    def reveals? = Auth.reveals?(view.controller.request)
+
     def unsupported_kinds = unsupported.to_a
 
     # Associations the form edits in has_many sections: the lock has to cover their rows too.

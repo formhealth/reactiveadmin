@@ -74,6 +74,7 @@ ActiveAdmin.register Post do
     expose :stats
     expose :rename
     expose :audit
+    expose :annotate
   end
 
   member_action :rename, method: [:get, :post] do
@@ -84,6 +85,8 @@ ActiveAdmin.register Post do
   end
 
   member_action :preview, method: :get
+
+  member_action :annotate, method: :get
 
   member_action :audit, method: :get
 
