@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- A built-in, stateless OAuth 2.1 authorization server for read-only MCP clients (`config.mcp.oauth`), with no database tables: authorization code with PKCE S256, loopback redirects, allowlisted client IDs, 12-hour access tokens without refresh, and a consent box for a page of your own (`ReactiveAdmin::Mcp::OAuth.connections_page`). Its tokens authenticate only on `_mcp`. Off unless `config.mcp.oauth.issuer` is set. See [MCP](docs/guide/mcp.md#built-in-authorization-server).
+- A built-in, stateless OAuth 2.1 authorization server for read-only MCP clients (`config.mcp.oauth`), with no database tables: authorization code with PKCE S256, loopback redirects, allowlisted client IDs, 12-hour access tokens without refresh, and a consent box for a page of your own (`ReactiveAdmin::Mcp::OAuth.connections_page`). Its tokens authenticate only on `_mcp`. Off unless `config.mcp.oauth.issuer` is set; with it set, boot requires an https issuer outside development and test, and a write and reveal scope distinct from the read scope. See [MCP](docs/guide/mcp.md#built-in-authorization-server).
 - `Audit.publish` takes `client_id:` and `channel:`, and the envelope has `oauth_*` kinds.
 
 ## 0.7.0
