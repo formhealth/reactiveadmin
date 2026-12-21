@@ -1,10 +1,9 @@
 module ReactiveAdmin
   # The stateless half of Mcp::OAuth: discovery, the authorization request and the token endpoint. None of
   # it reads the session; approving happens on the consent page and OauthConsentsController.
-  #
-  # An API controller: no cookies, session or CSRF. Public clients post a code to the token endpoint without
-  # either, so a forged request has nothing to ride on.
-  class OauthController < ActionController::API
+  class OauthController < ActionController::Base
+    protect_from_forgery with: :exception
+    before_action { request.session_options[:skip] = true }
     before_action { head :not_found unless Mcp::OAuth.enabled? }
     after_action { response.cache_control.replace(no_store: true) }
 
@@ -35,6 +34,10 @@ module ReactiveAdmin
     end
 
     private
+
+    # Public clients post a code to the token endpoint with no cookie or CSRF token, and the session is skipped,
+    # so a forged request has nothing to ride on. As the MCP endpoint does for bearer requests.
+    def verified_request? = action_name == "token" || super
 
     def rejected(error)
       # Anyone can call these endpoints, so only an allowlisted client_id reaches the audit trail.
