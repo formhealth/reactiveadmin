@@ -192,7 +192,7 @@ A host that sets `config.auth` can accept bearer tokens on the same API, for age
 - The session and its cookies are never consulted, and the cookies are dropped before the host sees them. A bad token is `401`, even when the request also carries a valid session.
 - CSRF is skipped for these requests only. A browser can't attach an `Authorization` header to a cross-site request, so there is nothing to forge.
 - The token's user is the current user for the authorization adapter and for host code, so a Pundit policy sees the same user it would for a session.
-- A resolver that returns `scopes:` limits the token: reads need `mcp.read_scope`, writes need `mcp.write_scope`. GET and HEAD are reads, except for a GET custom action listed in `reactive { unsafe_gets ... }`. A missing scope is `403` with code `insufficient_scope`.
+- Scopes limit the token: reads need `mcp.read_scope`, writes need `mcp.write_scope`, and full values (`_value` and CSV exports) need `mcp.reveal_scope` as well as the read scope. Without it, edit forms summarize long text. GET and HEAD are reads, except for a GET custom action listed in `reactive { unsafe_gets ... }`. A resolver that returns no `scopes:` gets only the read scope, so its token can't write or read full values. A missing scope is `403` with code `insufficient_scope`.
 
 ## Writes
 

@@ -4,8 +4,10 @@ module ReactiveAdmin
     # the list stays small however many resources the host registers. Each tool is a thin translation
     # onto an API route; what the caller may see or do is decided there.
     module Tools
-      Tool = Data.define(:name, :title, :description, :properties, :required, :annotations, :write, :fit, :offered, :handler) do
+      Tool = Data.define(:name, :title, :description, :properties, :required, :annotations, :scope, :fit, :offered, :handler) do
         def schema = {type: "object", properties:, required:, additionalProperties: false}
+
+        def allowed?(identity) = identity.allows?(scope && ReactiveAdmin.config.mcp.public_send(scope))
 
         # Whether some resource's MCP mode leaves this tool anything to do.
         def offered? = offered.nil? || offered.call
@@ -85,10 +87,7 @@ module ReactiveAdmin
 
         # Tools a caller's scopes allow and some MCP mode offers: a token without the write scope isn't
         # offered writes, nor is anyone when no resource takes them.
-        def visible(identity)
-          write_scope = ReactiveAdmin.config.mcp.write_scope
-          all.select { (!it.write || identity.allows?(write_scope)) && it.offered? }
-        end
+        def visible(identity) = all.select { it.allowed?(identity) && it.offered? }
 
         def call(tool, args, context)
           validate!(tool, args)
@@ -96,9 +95,9 @@ module ReactiveAdmin
           Output.render(payload, limit: context.limit, **tool.fit)
         end
 
-        def define(name, title:, description:, properties: {}, required: [], write: false, destructive: false, idempotent: false, fit: {}, offered: READABLE, &handler)
+        def define(name, title:, description:, properties: {}, required: [], write: false, scope: (:write_scope if write), destructive: false, idempotent: false, fit: {}, offered: READABLE, &handler)
           annotations = write ? {readOnlyHint: false, destructiveHint: destructive, idempotentHint: idempotent, openWorldHint: false} : {readOnlyHint: true, openWorldHint: false}
-          tools[name.to_s] = Tool.new(name: name.to_s, title:, description:, properties:, required: required.map(&:to_s), annotations:, write:, fit:, offered:, handler:)
+          tools[name.to_s] = Tool.new(name: name.to_s, title:, description:, properties:, required: required.map(&:to_s), annotations:, scope:, fit:, offered:, handler:)
         end
 
         private
@@ -218,7 +217,7 @@ module ReactiveAdmin
         {options: body["options"].map { it.slice("value", "label") }, truncated: body["truncated"] || nil}.compact
       end
 
-      define :reveal_value, title: "Reveal a summarized value",
+      define :reveal_value, title: "Reveal a summarized value", scope: :reveal_scope,
         description: "Reads the full value behind an `expand_path` returned by get_record, get_form or list_records (a long text or a json value shown only as a summary). Each reveal is audited as a view of that field. path reads one nested key, e.g. \"allergies.0\".",
         properties: {expand_path: {type: "string", description: "The expand_path exactly as returned."}, path: {type: "string", description: "Nested key, dotted."}}, required: [:expand_path] do |ctx, args|
         reveal(ctx, args)

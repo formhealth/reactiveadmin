@@ -13,6 +13,7 @@ module ReactiveAdmin
       "typeahead" => "typeahead"
     }.freeze
     CHOICE_CONTROLS = %w[select radio checkboxes typeahead].freeze
+    TEXT_CONTROLS = %w[text textarea].freeze
     DAY_CONTROLS = %w[date datetime].freeze
     JSON_TYPES = %i[json jsonb hstore].freeze
     DERIVED_HTML = {
@@ -74,6 +75,7 @@ module ReactiveAdmin
       field = {name: input.method.to_s, param: param(input, multiple), label: label(input), control:,
                value:, required: !!input.required?}
       field = summarized(field, input) if control == "json"
+      field = summarized_text(field) if TEXT_CONTROLS.include?(control)
       field.merge!(choices(input, field, multiple)) if choice?(control)
       field = field.merge(extras(input, control).compact)
       field = api_marks(field, input)
@@ -87,6 +89,7 @@ module ReactiveAdmin
       field = {name: input.method.to_s, param: param(input, multiple), control:}
       field[:value] = value_for(input, control) if control == "json"
       field = summarized(field, input) if control == "json"
+      field = summarized_text(field.merge(value: value_for(input, control))) if TEXT_CONTROLS.include?(control)
       field.merge!(truncation(input, field)) if resolves_options?(control)
       field = field.merge(disabled: (true if input.options.dig(:input_html, :disabled) || input.readonly? || api_denied?(input))).compact.except(:value)
       masked?(input, control) ? field.merge(masked: true) : field
@@ -117,6 +120,16 @@ module ReactiveAdmin
 
       source = ValuePayload::Source.new(config: @schema.config, record: @builder.object, field: field[:name], controller: @view.controller, via: "form") unless @prefix || @schema.controls_only?
       field.merge(value: nil, summary: ValuePayload.summary(value), **{expand_path: ValuePayload.expand_path(source)}.compact)
+    end
+
+    # A token without the reveal scope gets long text as it gets a large json value: a summary instead of
+    # the text, and a blank submitted for it keeps the stored value (ParamNormalizer).
+    def summarized_text(field)
+      text = field[:value]
+      return field if !text.is_a?(String) || text.bytesize <= ReactiveAdmin.config.inline_text_limit || !@builder.object.try(:persisted?) || Auth.reveals?(@view.controller.request)
+
+      source = ValuePayload::Source.new(config: @schema.config, record: @builder.object, field: field[:name], controller: @view.controller, via: "form") unless @prefix || @schema.controls_only?
+      field.merge(value: nil, summary: {kind: "scalar", size: text.bytesize}, **{expand_path: ValuePayload.expand_path(source)}.compact)
     end
 
     # A new record has no stored value to protect, so its masked fields are ordinary inputs.

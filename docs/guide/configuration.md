@@ -33,7 +33,8 @@ Every option has a default, so you only set the ones you need. The table lists e
 | `auth` | `nil` | How API requests authenticate. `nil` is the session. `ReactiveAdmin::Auth.any(ReactiveAdmin::Auth::Session.new, ReactiveAdmin::Auth::Bearer.new { \|token, request\| user })` accepts both. See [MCP](mcp.md#authentication). |
 | `mcp.enabled` | `false` | Turns on `{mount}/_mcp`. `true`, `false`, or `->(user) { boolean }` to decide per user. Disabled answers `404`. |
 | `mcp.default` | `:read_only` | What agents get of a resource or page whose registration has no `reactive { mcp ... }`. `:read_only` offers the read tools only, `:none` leaves it out of MCP, and `:full` offers everything the `api` guards and the policy allow. Other values raise `ArgumentError`. See [MCP](mcp.md#resource-modes). |
-| `mcp.read_scope`, `mcp.write_scope` | `"admin:read"`, `"admin:write"` | Scopes a bearer token needs for reads and for writes, when its resolver returns `scopes:`. `nil` stops requiring one. |
+| `mcp.read_scope`, `mcp.write_scope` | `"admin:read"`, `"admin:write"` | Scopes a bearer token needs for reads and for writes. A token whose resolver returns no `scopes:` holds only the read scope. `nil` stops requiring one. |
+| `mcp.reveal_scope` | `"admin:reveal"` | Scope a bearer token needs, besides the read scope, for full values: `_value`, the `reveal_value` tool and CSV exports. Without it, edit forms summarize long text. `nil` stops requiring it. |
 | `mcp.resource_metadata_url` | `nil` | URL of your OAuth protected resource metadata (RFC 9728), sent in `WWW-Authenticate` on `401`. |
 | `mcp.allowed_origins` | `[]` | Browser origins besides this site's own that may call `_mcp`. Requests with no `Origin` header always pass. |
 | `mcp.max_response_bytes`, `mcp.max_per_page` | `20_000`, `25` | Cap on one tool result, and on `per_page` for `list_records`. |

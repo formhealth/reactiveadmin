@@ -14,7 +14,7 @@
 import type { FormFieldSummaryKind } from './formFieldSummaryKind';
 
 /**
- * json controls on an existing record: sent with `value: null` when the stored value is over the inline limit or holds a masked key at any depth. Nested masked keys read `[masked]` once loaded.
+ * json controls on an existing record: sent with `value: null` when the stored value is over the inline limit or holds a masked key at any depth. Nested masked keys read `[masked]` once loaded. Text on an existing record, for a bearer token without the reveal scope: sent with `value: null` and kind `scalar` when it is over `inline_text_limit` bytes.
  */
 export type FormFieldSummary = {
   kind?: FormFieldSummaryKind;

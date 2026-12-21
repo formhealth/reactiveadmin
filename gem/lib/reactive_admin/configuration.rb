@@ -9,9 +9,11 @@ module ReactiveAdmin
       # false, true, or ->(user) { boolean } so a host can gate the endpoint per user (feature flags).
       # Disabled answers 404.
       attr_accessor :enabled
-      # Scopes a token needs for reads (GET) and writes. They apply only to tokens whose bearer block
-      # returned `scopes:`; set one to nil to stop requiring it.
-      attr_accessor :read_scope, :write_scope
+      # Scopes a token needs for reads (GET), writes, and full values (`_value` and CSV exports, on top of
+      # the read scope; without it edit forms summarize long text). A
+      # token whose bearer block returned no `scopes:` holds only the read scope. Set one to nil to stop
+      # requiring it.
+      attr_accessor :read_scope, :write_scope, :reveal_scope
       # Protected resource metadata URL (RFC 9728) sent in `WWW-Authenticate` on 401, so MCP clients can
       # find the authorization server.
       attr_accessor :resource_metadata_url
@@ -29,6 +31,7 @@ module ReactiveAdmin
         @enabled = false
         @read_scope = "admin:read"
         @write_scope = "admin:write"
+        @reveal_scope = "admin:reveal"
         @allowed_origins = []
         @max_response_bytes = 20_000
         @max_per_page = 25

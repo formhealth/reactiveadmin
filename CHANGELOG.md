@@ -4,7 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+This release is a minor version (0.7.0): it changes what bearer tokens may do.
+
 ### Changed
+
+- **Behavior change for bearer tokens.** A token whose resolver returns a bare user, or no `scopes:`, now holds only `config.mcp.read_scope`. It can read, but writes answer `403` `insufficient_scope` naming `admin:write`, and `tools/list` leaves out the write tools. Such a token could write wherever a resource's MCP mode allowed. To keep writing, return the token's scopes from the resolver (`{user:, scopes: %w[admin:read admin:write]}`), or set `config.mcp.write_scope = nil`. Session requests are unchanged.
+- **Behavior change for bearer tokens.** Full values need the new `config.mcp.reveal_scope`, `admin:reveal` by default, besides the read scope. Without it, `_value` (the `reveal_value` tool, or a client following an `expand_path`) and CSV exports answer `403` `insufficient_scope`, and an edit form (and `get_form`) sends text over `inline_text_limit` bytes as a `summary` with `value: null`, as it does a large json value. `tools/list` leaves out `reveal_value`, and `tools/call` answers it as an unknown tool. Masked attributes stay masked either way. Set `reveal_scope = nil` for the old behavior. Session requests are unchanged. Add `admin:reveal` to the `scopes_supported` your protected resource metadata advertises.
 
 - More `status_tag` words pick a color. Success: `active`, `approved`, `published`, `paid` and similar. Warning: `in_progress`, `processing`, `scheduled`, `review`, `overdue`. Danger: `rejected`, `cancelled`, `expired` and similar. Info: `new`, `open`, `submitted`. A multi-word status such as `review_failed` uses its last word, unless one of its words is `not`, `no`, `non`, `never` or `partially` (`not_approved` and `partially_paid` stay neutral). A nil status (`unset`) is neutral on both versions; on AA 3 it had been danger. Any other word stays neutral.
 

@@ -539,7 +539,7 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      description: "Optional alternative to the session cookie where the host configures `ReactiveAdmin::Auth::Bearer`. Bearer requests skip CSRF and never fall back to cookies. With scopes, reads need `config.mcp.read_scope` and writes `write_scope`; a missing scope is 403 `insufficient_scope`."
+      description: "Optional alternative to the session cookie where the host configures `ReactiveAdmin::Auth::Bearer`. Bearer requests skip CSRF and never fall back to cookies. Reads need `config.mcp.read_scope` and writes `write_scope`. Full values (`_value` and CSV exports) also need `reveal_scope`, and edit forms summarize long text without it. A token without scopes holds only the read scope. A missing scope is 403 `insufficient_scope`."
   parameters:
     Resource: { name: resource, in: path, required: true, schema: { type: string } }
     Id: { name: id, in: path, required: true, schema: { type: string } }
@@ -977,7 +977,7 @@ components:
           items: { $ref: "#/components/schemas/Node" }
         summary:
           type: object
-          description: "json controls on an existing record: sent with `value: null` when the stored value is over the inline limit or holds a masked key at any depth. Nested masked keys read `[masked]` once loaded."
+          description: "json controls on an existing record: sent with `value: null` when the stored value is over the inline limit or holds a masked key at any depth. Nested masked keys read `[masked]` once loaded. Text on an existing record, for a bearer token without the reveal scope: sent with `value: null` and kind `scalar` when it is over `inline_text_limit` bytes."
           properties:
             kind: { type: string, enum: [object, array, scalar] }
             keys: { type: array, items: { type: string } }

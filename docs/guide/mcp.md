@@ -37,7 +37,7 @@ end
 The block gets the token and the request. It returns:
 
 - `nil`, for a token that is invalid, expired or revoked. The request answers `401`.
-- A user, for a token that carries no scopes. The user must respond to `id`.
+- A user, for a token that carries no scopes. The token can only read (see [Require scopes](#2-require-scopes)). The user must respond to `id`.
 - `{user:, scopes:, client_id:}`. `scopes` is an array or a space-separated string, and `client_id` is the OAuth client, for the audit trail. Both are optional.
 
 A request under the API mount with an `Authorization: Bearer` header is authenticated by the token alone. It never falls back to cookies, which are dropped before your app sees them, and it skips CSRF. Every other request is a session request, and a bearer header on a classic route such as `/admin/...` is ignored, so a token can't reach what an `api` guard keeps off the API. See [Security](security.md#bearer-tokens).
@@ -48,9 +48,21 @@ The block runs on every request, so a revoked token stops working at once. Keep 
 
 ### 2. Require scopes
 
-When the block returns `scopes`, reads need `config.mcp.read_scope` (default `admin:read`) and writes need `config.mcp.write_scope` (default `admin:write`). GET and HEAD requests are reads, except for a GET custom action the registration lists in `reactive { unsafe_gets ... }`. This applies to the whole API, not only `_mcp`. A token without the needed scope gets `403` with code `insufficient_scope` and a `WWW-Authenticate: Bearer error="insufficient_scope", scope="admin:write"` header. `tools/list` omits the write tools for a token that lacks the write scope, and `tools/call` answers them as unknown tools. Scopes don't open a resource to writes: its [mode](#resource-modes) must as well. `run_action` runs only the member, collection and batch actions the resource declares, with a method the action declares.
+Every bearer request needs a scope. Session requests need none.
 
-Grant both scopes for an agent that edits, because a write tool also reads the form first. A token whose block returns a bare user has no scope claim, so no scope is required of it. Set `read_scope` or `write_scope` to `nil` to stop requiring one.
+| Scope | Setting | Default | Needed for |
+| --- | --- | --- | --- |
+| Read | `config.mcp.read_scope` | `admin:read` | GET and HEAD requests, except a GET custom action the registration lists in `reactive { unsafe_gets ... }`. |
+| Write | `config.mcp.write_scope` | `admin:write` | Every other request, including a `dry_run` update. |
+| Reveal | `config.mcp.reveal_scope` | `admin:reveal` | Full values: `_value`, which returns the full value behind an `expand_path` (long text or a json value shown as a summary), the `reveal_value` tool, and CSV exports. It needs the read scope as well. |
+
+The reveal scope is about full values, not masking: a masked attribute or key stays `[masked]` with or without it. Without it, an edit form (and `get_form`) sends text longer than `inline_text_limit` bytes as a `summary` with `value: null`, as it does a large json value, and a CSV export answers `403`.
+
+A token whose block returns a bare user, or a hash without `scopes`, holds only the read scope. It can read, but it can't write or read full values. To let a token write or reveal, return the scopes it was granted, such as `{user:, scopes: %w[admin:read admin:write]}`.
+
+This applies to the whole API, not only `_mcp`. A token without the needed scope gets `403` with code `insufficient_scope` and a `WWW-Authenticate: Bearer error="insufficient_scope", scope="admin:write"` header naming the missing scope. `tools/list` omits the write tools for a token that lacks the write scope, and `reveal_value` for one that lacks the reveal scope, and `tools/call` answers them as unknown tools. Scopes don't open a resource to writes: its [mode](#resource-modes) must as well. `run_action` runs only the member, collection and batch actions the resource declares, with a method the action declares.
+
+Grant both the read and write scopes for an agent that edits, because a write tool also reads the form first. Set `read_scope`, `write_scope` or `reveal_scope` to `nil` to stop requiring it. With `write_scope` set to `nil`, a token without scopes can write again.
 
 ### 3. Publish protected resource metadata
 
@@ -68,7 +80,7 @@ get "/.well-known/oauth-protected-resource", to: ->(_env) {
   body = {
     resource: "https://admin.example.com/api/admin/_mcp",
     authorization_servers: ["https://auth.example.com"],
-    scopes_supported: %w[admin:read admin:write],
+    scopes_supported: %w[admin:read admin:write admin:reveal],
     bearer_methods_supported: ["header"]
   }
   [200, {"Content-Type" => "application/json"}, [body.to_json]]
@@ -128,7 +140,7 @@ The tools are generic: a dozen that take a resource key, not one per operation. 
 | `get_page` | A custom page as text, with its actions. A page with a filter (GET) form lists its fields as `query_fields`; `query` takes values for them and returns the results. | read-only |
 | `get_form` | The new or edit form: each field's `key`, control, requirement, value and options, and the `lock`. Only on resources whose mode allows the write. | read-only |
 | `field_options` | Typeahead for a filter or form field. | read-only |
-| `reveal_value` | The full value behind an `expand_path` (a long text or a json value shown as a summary). Audited as a view. | read-only |
+| `reveal_value` | The full value behind an `expand_path` (a long text or a json value shown as a summary). Audited as a view. Needs the reveal scope. | read-only |
 | `create_record` | Creates a record from `values` keyed by form field keys. | additive write |
 | `update_record` | Changes fields. Needs the `lock` from `get_form`, or `lock_version`. A stale lock is refused. With `dry_run: true` it validates and returns each field's `from` and `to` without saving. | write |
 | `delete_record` | Deletes a record. Needs `confirm: true`. | destructive |
@@ -150,7 +162,7 @@ Each resource and page has an MCP mode: `config.mcp.default` (`:read_only` unles
 
 | Mode | Agents get |
 | --- | --- |
-| `:read_only` | The read tools: `describe_resource`, `list_records`, `get_record`, `reveal_value`, `field_options` for filters, and `get_page`. `run_action` reaches GET and HEAD actions, which are reads, except any listed in `unsafe_gets`, and the actions you list; an action declared for both GET and POST is judged by the verb of the call, so its GET runs and its POST is refused. No forms, no writes. |
+| `:read_only` | The read tools: `describe_resource`, `list_records`, `get_record`, `reveal_value` (with the reveal scope), `field_options` for filters, and `get_page`. `run_action` reaches GET and HEAD actions, which are reads, except any listed in `unsafe_gets`, and the actions you list; an action declared for both GET and POST is judged by the verb of the call, so its GET runs and its POST is refused. No forms, no writes. |
 | `:none` | Nothing. The resource or page is left out of `list_resources`, and every tool answers it as an unknown resource. |
 | `:full` | Everything the `api` guards and the policy allow, as before modes existed. |
 

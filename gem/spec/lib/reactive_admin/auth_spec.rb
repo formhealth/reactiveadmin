@@ -17,11 +17,14 @@ RSpec.describe ReactiveAdmin::Auth do
       expect(bearer.claims?(request_with)).to be(false)
     end
 
-    it "wraps a bare user as an unrestricted identity" do
+    it "wraps a bare user as an identity that holds only the read scope" do
       identity = bearer.authenticate(request_with(authorization: "Bearer good"))
 
       expect(identity).to have_attributes(user:, scopes: nil, client_id: nil)
-      expect(identity.allows?("admin:write")).to be(true)
+      expect(identity.allows?("admin:read")).to be(true)
+      expect(identity.allows?("admin:write")).to be(false)
+      expect(identity.allows?("admin:reveal")).to be(false)
+      expect(identity.allows?(nil)).to be(true)
     end
 
     it "reads user, scopes and client_id from a hash, scopes as a list or a string" do

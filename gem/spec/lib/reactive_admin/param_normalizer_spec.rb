@@ -95,4 +95,28 @@ RSpec.describe ReactiveAdmin::ParamNormalizer do
       expect(result["notes_attributes"]).to eq("0" => {"body" => "", "meta" => '{"a":1}'}, "7" => {"body" => ""})
     end
   end
+
+  describe "summarized fields" do
+    let(:sections) do
+      [
+        {kind: "inputs", fields: [field("summary", "textarea").merge(summary: {kind: "scalar", size: 3000})]},
+        {kind: "has_many", name: "notes", fields: [],
+         records: [{id: "11", fields: [field("body", "textarea", "memo[notes_attributes][0][body]").merge(summary: {kind: "scalar", size: 3000})]},
+           {id: "12", fields: [field("body", "textarea", "memo[notes_attributes][1][body]")]}],
+         template_fields: [field("body", "textarea", "memo[notes_attributes][__INDEX__][body]")]}
+      ]
+    end
+
+    it "drops a blank for a summarized text field, keeping the stored value" do
+      expect(normalize(summary: nil)).to eq({})
+      expect(normalize(summary: "")).to eq({})
+      expect(normalize(summary: "new")).to eq("summary" => "new")
+    end
+
+    it "judges each has_many row by its own id, whatever index it is sent at" do
+      result = normalize(notes_attributes: {"3" => {id: "12", body: ""}, "4" => {id: "11", body: ""}, "5" => {body: nil}})
+
+      expect(result["notes_attributes"]).to eq("3" => {"id" => "12", "body" => ""}, "4" => {"id" => "11"}, "5" => {"body" => ""})
+    end
+  end
 end

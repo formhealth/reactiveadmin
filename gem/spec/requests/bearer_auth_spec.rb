@@ -132,8 +132,19 @@ RSpec.describe "bearer authentication", type: :request do
   end
 
   describe "scopes" do
-    it "lets a token without scopes do anything its user can" do
-      expect { api(:post, "/api/admin/posts", attrs, headers: bearer(token)) }.to change(Post, :count).by(1)
+    it "holds a token without scopes to reads" do
+      bare = token_for(admin, scopes: nil)
+      api_get("/api/admin/posts", headers: bearer(bare))
+      expect(response).to have_http_status(:ok)
+
+      expect { api(:post, "/api/admin/posts", attrs, headers: bearer(bare)) }.not_to change(Post, :count)
+      expect(response).to have_http_status(:forbidden)
+      expect(json).to include("code" => "insufficient_scope")
+      expect(response.headers["WWW-Authenticate"]).to eq('Bearer error="insufficient_scope", scope="admin:write"')
+    end
+
+    it "lets a token with the write scope write" do
+      expect { api(:post, "/api/admin/posts", attrs, headers: bearer(token_for(admin, scopes: %w[admin:read admin:write]))) }.to change(Post, :count).by(1)
     end
 
     it "lets a read-only token read" do
@@ -184,6 +195,121 @@ RSpec.describe "bearer authentication", type: :request do
       expect { api(:post, "/api/admin/posts", attrs, headers: bearer(token_for(admin, scopes: ["admin:read"]))) }.to change(Post, :count).by(1)
     ensure
       ReactiveAdmin.config.mcp.write_scope = original
+    end
+  end
+
+  describe "revealing a value" do
+    let!(:comment) { Comment.create!(post: first_post, body: "Nice post", context: {"theme" => "dark"}) }
+    let(:path) { "/api/admin/posts/#{first_post.id}/comments/#{comment.id}/_value" }
+
+    def reveal(headers) = api_get(path, field: "context", token: value_token(comment, "context", user: admin, via: "index"), headers:)
+
+    it "needs the reveal scope" do
+      [nil, %w[admin:read admin:write]].each do |scopes|
+        reveal(bearer(token_for(admin, scopes:)))
+
+        expect(response).to have_http_status(:forbidden), scopes.inspect
+        expect(json).to include("code" => "insufficient_scope")
+        expect(response.headers["WWW-Authenticate"]).to eq('Bearer error="insufficient_scope", scope="admin:reveal"')
+      end
+
+      reveal(bearer(token_for(admin, scopes: %w[admin:read admin:reveal])))
+      expect(json).to eq("value" => {"theme" => "dark"})
+    end
+
+    it "still needs the read scope" do
+      reveal(bearer(token_for(admin, scopes: %w[admin:reveal])))
+
+      expect(response.headers["WWW-Authenticate"]).to include('scope="admin:read"')
+    end
+
+    it "asks nothing of a session" do
+      sign_in admin
+      reveal({})
+
+      expect(json).to eq("value" => {"theme" => "dark"})
+    end
+
+    it "stops requiring the reveal scope when it is configured off" do
+      original = ReactiveAdmin.config.mcp.reveal_scope
+      ReactiveAdmin.config.mcp.reveal_scope = nil
+      reveal(bearer(token_for(admin, scopes: nil)))
+
+      expect(json).to eq("value" => {"theme" => "dark"})
+    ensure
+      ReactiveAdmin.config.mcp.reveal_scope = original
+    end
+  end
+
+  describe "exporting CSV" do
+    def export(headers) = get("/api/admin/posts.csv", headers:)
+
+    it "needs the reveal scope" do
+      [nil, %w[admin:read admin:write]].each do |scopes|
+        export(bearer(token_for(admin, scopes:)))
+
+        expect(response).to have_http_status(:forbidden), scopes.inspect
+        expect(response.parsed_body).to include("code" => "insufficient_scope")
+        expect(response.headers["WWW-Authenticate"]).to eq('Bearer error="insufficient_scope", scope="admin:reveal"')
+      end
+
+      export(bearer(token_for(admin, scopes: %w[admin:read admin:reveal])))
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Hello world")
+    end
+
+    it "asks nothing of a session" do
+      sign_in admin
+      export({})
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
+  describe "long text in the edit form" do
+    let(:long) { "x" * (ReactiveAdmin.config.inline_text_limit + 1) }
+    let(:memo) { Memo.create!(title: "Long", summary: long) }
+
+    def summary_field(headers)
+      api_get("/api/admin/memos/#{memo.id}/edit", headers:)
+      json["form"]["sections"].flat_map { it["fields"].to_a }.find { it["name"] == "summary" }
+    end
+
+    it "is summarized for a token without the reveal scope" do
+      field = summary_field(bearer(token_for(admin, scopes: %w[admin:read admin:write])))
+
+      expect(field).to include("value" => nil, "summary" => {"kind" => "scalar", "size" => long.bytesize}, "expand_path" => start_with("/api/admin/memos/#{memo.id}/_value?field=summary"))
+      expect(response.body).not_to include(long)
+    end
+
+    it "is sent whole to a token with the reveal scope, and to a session" do
+      expect(summary_field(bearer(token_for(admin, scopes: %w[admin:read admin:reveal])))["value"]).to eq(long)
+
+      sign_in admin
+      expect(summary_field({})["value"]).to eq(long)
+    end
+
+    it "keeps the stored text when a token without the reveal scope submits it blank" do
+      headers = bearer(token_for(admin, scopes: %w[admin:read admin:write]))
+      update = ->(summary) do
+        summary_field(headers)
+        api(:patch, "/api/admin/memos/#{memo.id}", {memo: {title: "Renamed", summary:}, lock: json["lock"]}, headers:)
+      end
+
+      ["", nil].each do |blank|
+        update.call(blank)
+        expect(response).to have_http_status(:ok), blank.inspect
+        expect(memo.reload).to have_attributes(title: "Renamed", summary: long)
+      end
+
+      update.call("replaced")
+      expect(memo.reload.summary).to eq("replaced")
+    end
+
+    it "is sent whole when it fits the inline limit" do
+      memo.update!(summary: "short")
+
+      expect(summary_field(bearer(token_for(admin, scopes: nil)))["value"]).to eq("short")
     end
   end
 

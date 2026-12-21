@@ -37,8 +37,8 @@ module ReactiveAdmin
         identity = Auth.identity(request)
         return reject_credentials(:unauthorized, "Invalid or expired token", Auth.challenge(error: "invalid_token")) unless identity
 
-        scope = required_scope
-        return reject_credentials(:insufficient_scope, "Token lacks the #{scope} scope", Auth.challenge(error: "insufficient_scope", scope:), 403) unless identity.allows?(scope)
+        scope = required_scopes.find { !identity.allows?(it) }
+        return reject_credentials(:insufficient_scope, "Token lacks the #{scope} scope", Auth.challenge(error: "insufficient_scope", scope:), 403) if scope
 
         install(identity)
         super
@@ -47,9 +47,9 @@ module ReactiveAdmin
       # Only the MCP endpoint refuses sessions: its callers are agents, never a browser.
       def token_only? = false
 
-      def required_scope
+      def required_scopes
         mcp = ReactiveAdmin.config.mcp
-        ActionSafety.request_read?(self) ? mcp.read_scope : mcp.write_scope
+        [ActionSafety.request_read?(self) ? mcp.read_scope : mcp.write_scope, (mcp.reveal_scope if action_name == "reactiveadmin_value" || reactiveadmin_export?)]
       end
 
       def install(identity)
