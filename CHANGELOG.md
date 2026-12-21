@@ -2,16 +2,28 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
-## Unreleased
+## 0.7.0
 
-This release is a minor version (0.7.0): it changes what bearer tokens may do.
+A minor release: it changes what bearer tokens may do. Session requests, and so the React client, are unchanged.
+
+### Upgrading
+
+If your bearer resolver returns a bare user, or a hash without `scopes:`:
+
+- Those tokens are now read-only. To keep writes, return the token's granted scopes, including `admin:write` (`config.mcp.write_scope`): `{user:, scopes: %w[admin:read admin:write]}`.
+- To let a token read full values (`_value` and `reveal_value`, CSV exports, long text in edit forms), grant `admin:reveal` (`config.mcp.reveal_scope`) as well.
+- Add `admin:reveal` to the `scopes_supported` in your protected resource metadata.
+- To keep the old behavior while you migrate, set `config.mcp.write_scope = nil` or `config.mcp.reveal_scope = nil`.
+
+The reveal scope covers what the gem renders. Markup your own code prints (custom action templates, pages, explicit `show` and `index` blocks, panels, sidebars, form-block content, frames) goes out as rendered, values included. Restrict it with your authorization policy or an `api` guard. `mcp :none` keeps it from MCP agents only, and masking covers values shown through ActiveAdmin's display helpers. See [Security](docs/guide/security.md#bearer-tokens) and [MCP](docs/guide/mcp.md#2-require-scopes).
 
 ### Changed
 
 - **Behavior change for bearer tokens.** A token whose resolver returns a bare user, or no `scopes:`, now holds only `config.mcp.read_scope`. It can read, but writes answer `403` `insufficient_scope` naming `admin:write`, and `tools/list` leaves out the write tools. Such a token could write wherever a resource's MCP mode allowed. To keep writing, return the token's scopes from the resolver (`{user:, scopes: %w[admin:read admin:write]}`), or set `config.mcp.write_scope = nil`. Session requests are unchanged.
 - **Behavior change for bearer tokens.** Full values need the new `config.mcp.reveal_scope`, `admin:reveal` by default, besides the read scope. Without it, `_value` (the `reveal_value` tool, or a client following an `expand_path`) and CSV exports answer `403` `insufficient_scope`, and an edit form (and `get_form`) sends text over `inline_text_limit` bytes as a `summary` with `value: null`, as it does a large json value. A custom form input with no typed control comes as an empty `html` field. Markup the host prints (templates, pages, show panels, sidebars, form blocks, frames) still goes out as rendered. `tools/list` leaves out `reveal_value`, and `tools/call` answers it as an unknown tool. Masked attributes stay masked either way. Set `reveal_scope = nil` for the old behavior. Session requests are unchanged. Add `admin:reveal` to the `scopes_supported` your protected resource metadata advertises.
-
 - More `status_tag` words pick a color. Success: `active`, `approved`, `published`, `paid` and similar. Warning: `in_progress`, `processing`, `scheduled`, `review`, `overdue`. Danger: `rejected`, `cancelled`, `expired` and similar. Info: `new`, `open`, `submitted`. A multi-word status such as `review_failed` uses its last word, unless one of its words is `not`, `no`, `non`, `never` or `partially` (`not_approved` and `partially_paid` stay neutral). A nil status (`unset`) is neutral on both versions; on AA 3 it had been danger. Any other word stays neutral.
+
+- Dependencies, development and CI only: `action_text-trix` 2.1.21 and `crass` 1.0.10, for new advisories.
 
 ### Fixed
 
