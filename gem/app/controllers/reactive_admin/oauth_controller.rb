@@ -2,8 +2,9 @@ module ReactiveAdmin
   # The stateless half of Mcp::OAuth: discovery, the authorization request and the token endpoint. None of
   # it reads the session; approving happens on the consent page and OauthConsentsController.
   class OauthController < ActionController::Base
-    # Public clients post here without a cookie, so there is nothing for a forged request to ride on.
-    skip_forgery_protection
+    protect_from_forgery with: :exception
+    # Public clients post a code here without a cookie, so a forged request has no session to ride on.
+    skip_forgery_protection only: :token
     before_action { head :not_found unless Mcp::OAuth.enabled? }
     after_action { response.cache_control.replace(no_store: true) }
 
@@ -16,8 +17,8 @@ module ReactiveAdmin
       redirect_to Mcp::OAuth.consent_url(request_params), allow_other_host: true
     rescue Mcp::OAuth::Error => e
       rejected(e)
-      if e.redirectable?
-        redirect_to Mcp::OAuth.callback(params[:redirect_uri], error: e.code, error_description: e.message, state: params[:state].presence), allow_other_host: true
+      if e.callback
+        redirect_to e.callback, allow_other_host: true
       else
         render plain: "#{e.message} Start again from your MCP client.", status: :bad_request
       end
