@@ -142,11 +142,13 @@ module ReactiveAdmin
         return
       end
 
+      @schema.unsupported!(:input_degraded)
+      # The input renders its stored value wherever its markup puts it, so without reveal none of it goes.
+      return self.class.html("", input.method.to_s, label: label(input)) unless @schema.reveals?
+
       collection = input.options[:collection]
       input.options[:collection] = @view.instance_exec(&collection) if collection.is_a?(Proc)
-      html = HtmlNodes.sanitize(input.to_html)
-      @schema.unsupported!(:input_degraded)
-      self.class.html(html, input.method.to_s, label: label(input))
+      self.class.html(HtmlNodes.sanitize(input.to_html), input.method.to_s, label: label(input))
     rescue
       @schema.unsupported!(:input_degraded)
       self.class.html("", input.method.to_s, label: label(input))

@@ -193,6 +193,8 @@ A host that sets `config.auth` can accept bearer tokens on the same API, for age
 - CSRF is skipped for these requests only. A browser can't attach an `Authorization` header to a cross-site request, so there is nothing to forge.
 - The token's user is the current user for the authorization adapter and for host code, so a Pundit policy sees the same user it would for a session.
 - Scopes limit the token: reads need `mcp.read_scope`, writes need `mcp.write_scope`, and full values (`_value` and CSV exports) need `mcp.reveal_scope` as well as the read scope. Without it, edit forms summarize long text. GET and HEAD are reads, except for a GET custom action listed in `reactive { unsafe_gets ... }`. A resolver that returns no `scopes:` gets only the read scope, so its token can't write or read full values. A missing scope is `403` with code `insufficient_scope`.
+- Without the reveal scope, a custom form input the gem has no typed control for comes as an empty `html` field, because its markup holds the stored value.
+- The reveal scope covers what the gem renders. Markup your own code prints (custom action templates, pages, explicit `show` and `index` blocks, panels, sidebars, form-block content, and forms shown as frames) goes out as rendered, values included. If it prints values a token shouldn't read, restrict it with your authorization policy or an [`api` guard](#api-guards), which apply to every token. `reactive { mcp :none }` keeps it from MCP agents only. [Masking](#masking) covers values shown through ActiveAdmin's display helpers (`attributes_table`, `column`), not values a template prints by hand.
 
 ## Writes
 

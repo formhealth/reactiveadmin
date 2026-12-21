@@ -56,7 +56,9 @@ Every bearer request needs a scope. Session requests need none.
 | Write | `config.mcp.write_scope` | `admin:write` | Every other request, including a `dry_run` update. |
 | Reveal | `config.mcp.reveal_scope` | `admin:reveal` | Full values: `_value`, which returns the full value behind an `expand_path` (long text or a json value shown as a summary), the `reveal_value` tool, and CSV exports. It needs the read scope as well. |
 
-The reveal scope is about full values, not masking: a masked attribute or key stays `[masked]` with or without it. Without it, an edit form (and `get_form`) sends text longer than `inline_text_limit` bytes as a `summary` with `value: null`, as it does a large json value, and a CSV export answers `403`.
+The reveal scope is about full values, not masking: a masked attribute or key stays `[masked]` with or without it. Without it, an edit form (and `get_form`) sends text longer than `inline_text_limit` bytes as a `summary` with `value: null`, as it does a large json value, and a CSV export answers `403`. A custom input with no typed control comes as an empty `html` field, because its markup holds the stored value.
+
+The reveal scope covers what the gem renders. Markup your own code prints (custom action templates, pages, explicit `show` and `index` blocks, panels, sidebars, form-block content, and forms shown as frames) goes out as rendered, values included. If it prints values a token shouldn't read, restrict it with your authorization policy or an [`api` guard](security.md#api-guards), which apply to every token. `reactive { mcp :none }` keeps it from MCP agents only. [Masking](security.md#masking) covers values shown through ActiveAdmin's display helpers (`attributes_table`, `column`), not values a template prints by hand.
 
 A token whose block returns a bare user, or a hash without `scopes`, holds only the read scope. It can read, but it can't write or read full values. To let a token write or reveal, return the scopes it was granted, such as `{user:, scopes: %w[admin:read admin:write]}`.
 
