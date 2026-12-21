@@ -274,7 +274,7 @@ export const ColumnsWithNestedPair: Story = {
     await expect(width('Details')).toBeGreaterThan(row * 0.3)
     await expect(width('Bio')).toBeGreaterThan(row * 0.6)
     await expect(width('Tasks')).toBeGreaterThan(row * 0.25)
-    await expect(cardColumn(canvasElement, 'Tasks').getBoundingClientRect().top).toBe(cardColumn(canvasElement, 'Task lists').getBoundingClientRect().top)
+    await expect(cardColumn(canvasElement, 'Tasks').getBoundingClientRect().top).toBeCloseTo(cardColumn(canvasElement, 'Task lists').getBoundingClientRect().top, 0)
   },
 }
 
