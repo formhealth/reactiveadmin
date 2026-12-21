@@ -13,7 +13,7 @@ The server adds no access of its own. Every tool call is an internal request to 
 
 ## Host setup
 
-You provide the OAuth authorization server. The gem validates tokens through a block you write and tells MCP clients where to sign in. It never issues tokens.
+You provide the OAuth authorization server, and the gem validates tokens through a block you write and tells MCP clients where to sign in. Or, for read-only access, use the gem's [built-in authorization server](#built-in-authorization-server) instead of steps 1 to 3.
 
 ### 1. Authenticate bearer tokens
 
@@ -90,6 +90,47 @@ get "/.well-known/oauth-protected-resource", to: ->(_env) {
 ```
 
 Your authorization server must support OAuth 2.1 with PKCE and, for clients that register themselves, dynamic client registration or client ID metadata documents. Set the token's audience to the `resource` URL and have the block check it.
+
+### Built-in authorization server
+
+A small OAuth 2.1 server for MCP clients that need read-only access, with no database tables. Codes and access tokens are encrypted, self-contained values. It supports public clients only, the authorization code flow with PKCE S256, loopback redirects (`http://127.0.0.1:<port>/...`), and the read scope. It does no dynamic client registration and never fetches client metadata: you list the client IDs you trust.
+
+```ruby
+ReactiveAdmin.configure do |config|
+  config.mcp.oauth.issuer = "https://admin.example.com"     # this site's origin, never taken from the request
+  config.mcp.oauth.enabled = -> { FeatureFlag.enabled?("admin-mcp-oauth") }  # the environment switch
+  config.mcp.oauth.clients = {
+    "https://claude.ai/oauth/claude-code-client-metadata" => "Claude Code"  # client ID => name shown on consent
+  }
+  config.mcp.oauth.find_user = ->(id) { AdminUser.find_by(id:) }
+  config.mcp.oauth.eligible = ->(user, request:, consented_at:) { user.active? }
+  config.auth = ReactiveAdmin::Auth.any(ReactiveAdmin::Auth::Session.new, ReactiveAdmin::Mcp::OAuth.bearer)
+end
+```
+
+```ruby
+# app/admin/mcp_access.rb
+ActiveAdmin.register_page "MCP Access" do
+  menu parent: "System"
+  ReactiveAdmin::Mcp::OAuth.connections_page(self)
+end
+```
+
+- **Routes:** with `issuer` set, `ReactiveAdmin.routes` also draws `GET /.well-known/oauth-authorization-server`, `GET /.well-known/oauth-protected-resource{mcp path}`, `GET` and `POST /oauth/authorize`, and `POST /oauth/token`. `config.mcp.oauth.path` moves the `/oauth` pair. While `enabled` is false they answer `404`. `resource_metadata_url` defaults to the protected resource document.
+- **Sign-in:** `GET /oauth/authorize` checks the request without reading the session, then sends the admin to the page that calls `connections_page`. Your admin authentication signs them in there.
+  - The page names the client and the exact loopback callback, with Authorize and Deny.
+  - Those buttons post to `/oauth/authorize` with your admin authentication and CSRF token, and only from this site (`Sec-Fetch-Site` and `Origin`).
+  - The page is `api :session_only` and `mcp :none`, so no token can reach it.
+- **Who approves:** `ReactiveAdmin.current_user`. If your app supports impersonation, point `config.current_user` at the real admin, and refuse in `eligible` while impersonating.
+- **Who keeps access:** `eligible` gets `request:` when the admin approves and `nil` on every MCP request, so access ends as soon as it returns false. `consented_at` is when the admin approved: refusing tokens approved before a time you store per user is the only revocation there is.
+- **Tokens:**
+  - An access token lasts 12 hours, with no refresh token. The client asks the admin again after that.
+  - It holds the read scope only and authenticates only on `_mcp`, never on the raw API, so resource modes and `mcp :none` always apply.
+  - Codes last 60 seconds and are redeemed once. That needs a `Rails.cache` shared by every process, so production refuses to boot with a null or memory store.
+  - To invalidate every token at once, change `config.mcp.oauth.key_version`.
+- **Clients:** a value can be `{name:, redirect_path: "/callback"}` to also pin the callback path.
+- **Audit:** `oauth_authorized`, `oauth_denied`, `oauth_token` and `oauth_rejected` events carry the user and client IDs, never codes or tokens. `code_verifier` and `mcp_request` are added to `filter_parameters`. Filter `mcp_request` in your own request trackers as well.
+- **Hardening:** rate-limit `POST /oauth/token` with your app's limiter (Rack::Attack, for one). If your CSP has `form-action 'self'`, add `http://127.0.0.1:*` and `http://localhost:*`, or the browser blocks the redirect to the client after Authorize.
 
 ### 4. Turn it on
 

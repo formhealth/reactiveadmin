@@ -4,6 +4,10 @@ module ReactiveAdmin
       Mime::Type.register "application/vnd.reactiveadmin+json", :reactiveadmin unless Mime[:reactiveadmin]
     end
 
+    initializer "reactiveadmin.filter_parameters" do |app|
+      app.config.filter_parameters |= Mcp::OAuth::FILTERED_PARAMS
+    end
+
     initializer "reactiveadmin.server_timing" do |app|
       app.middleware.insert_after ActionDispatch::RequestId, ServerTiming
     end

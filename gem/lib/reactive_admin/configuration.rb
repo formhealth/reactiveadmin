@@ -15,8 +15,10 @@ module ReactiveAdmin
       # requiring it.
       attr_accessor :read_scope, :write_scope, :reveal_scope
       # Protected resource metadata URL (RFC 9728) sent in `WWW-Authenticate` on 401, so MCP clients can
-      # find the authorization server.
-      attr_accessor :resource_metadata_url
+      # find the authorization server. Defaults to the built-in authorization server's when it's enabled.
+      attr_writer :resource_metadata_url
+      # The built-in OAuth authorization server for MCP clients; see ReactiveAdmin::Mcp::OAuth.
+      attr_reader :oauth
       # Browser origins besides this site's own allowed to call `_mcp`; requests without Origin are
       # not browsers and pass.
       attr_accessor :allowed_origins
@@ -36,7 +38,10 @@ module ReactiveAdmin
         @max_response_bytes = 20_000
         @max_per_page = 25
         @default = :read_only
+        @oauth = OAuth.new
       end
+
+      def resource_metadata_url = @resource_metadata_url || (ReactiveAdmin::Mcp::OAuth.protected_resource_url if oauth.enabled?)
 
       def default=(mode)
         raise ArgumentError, "mcp.default must be one of #{ReactiveAdmin::Mcp::Access::MODES.map(&:inspect).join(", ")}" unless ReactiveAdmin::Mcp::Access::MODES.include?(mode)
@@ -47,6 +52,35 @@ module ReactiveAdmin
       def enabled_for?(user) = enabled.respond_to?(:call) ? !!enabled.call(user) : !!enabled
 
       def possibly_enabled? = enabled.respond_to?(:call) || !!enabled
+    end
+
+    # Settings of ReactiveAdmin::Mcp::OAuth. Its routes are drawn only when `issuer` is set.
+    class OAuth
+      # This site's origin (`https://admin.example.com`), never derived from a request's Host.
+      attr_accessor :issuer
+      # client_id => display name, or {name:, redirect_path:} to also pin the loopback callback's path.
+      attr_accessor :clients
+      # ->(id) { user }: the gem stores only the user's id in a token.
+      attr_accessor :find_user
+      # ->(user, request:, consented_at:) { boolean }, required: who may approve (request is the consent
+      # request) and who keeps access (checked again on every MCP request, request nil). consented_at lets a
+      # host refuse every token approved before a time, the only revocation there is.
+      attr_accessor :eligible
+      # true, false, or -> { boolean }: the environment switch. Off, every OAuth path answers 404.
+      attr_accessor :enabled
+      # Changing it invalidates every code and token at once.
+      attr_accessor :key_version
+      # Where the authorize and token endpoints live.
+      attr_accessor :path
+
+      def initialize
+        @clients = {}
+        @enabled = false
+        @key_version = "1"
+        @path = "/oauth"
+      end
+
+      def enabled? = issuer.present? && (enabled.respond_to?(:call) ? !!enabled.call : !!enabled)
     end
 
     # Serves the React client at the classic admin's URLs; see ReactiveAdmin::Ui.
