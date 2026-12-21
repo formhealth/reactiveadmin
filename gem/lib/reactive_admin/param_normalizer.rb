@@ -7,6 +7,7 @@ module ReactiveAdmin
     # holds a list.
     KEPT = %w[boolean file html multiselect checkboxes].freeze
     ROW = /\[(?:\d+|__INDEX__)\]/
+    INDEX = /\A\d+\z/
 
     # `permitted` returns the host's strong parameters for the request.
     def self.call(params, sections, permitted: nil) = new(sections, permitted).call(params)
@@ -15,17 +16,19 @@ module ReactiveAdmin
       @permitted = permitted
       fields = sections.flat_map { fields_in(it) }.select { it[:param] }
       @controls = fields.to_h { [shape(it[:param].delete_suffix("[]")), it[:control]] }
-      @summarized = fields.select { it[:summary] }.to_set { shape(it[:param]) }
+      @summarized = sections.flat_map { summarized_in(it) }.to_set
     end
 
     # An unselected radio posts nothing; any other blank control posts an empty string.
-    def call(node, path = [])
+    def call(node, path = [], row = nil)
       node.keys.each do |name|
         here = [*path, name]
         control = @controls[shape(bracketed(here))]
         value = node[name]
-        if control == "json" then json(node, name, value, here, @summarized.include?(shape(bracketed(here))))
-        elsif value.is_a?(ActionController::Parameters) then call(value, here)
+        summarized = @summarized.include?([shape(bracketed(here)), row])
+        if control == "json" then json(node, name, value, here, summarized)
+        elsif summarized && (value.nil? || value == "") then node.delete(name)
+        elsif value.is_a?(ActionController::Parameters) then call(value, here, INDEX.match?(name) ? value["id"]&.to_s : row)
         elsif control == "radio" then node.delete(name) if value.nil? || value == ""
         elsif value.nil? && control && !KEPT.include?(control) then node[name] = ""
         end
@@ -38,6 +41,13 @@ module ReactiveAdmin
       return section[:fields] || [] unless section[:kind] == "has_many"
 
       [*section[:records].to_a.flat_map { it[:fields] }, *section[:template_fields]]
+    end
+
+    # Summarized fields by shape and row id: rows of one has_many share shapes but not summaries.
+    def summarized_in(section)
+      return (section[:fields] || []).select { it[:summary] }.map { [shape(it[:param]), nil] } unless section[:kind] == "has_many"
+
+      section[:records].to_a.flat_map { |record| record[:fields].select { it[:summary] }.map { [shape(it[:param]), record[:id]] } }
     end
 
     # `a[b][3][c]` and `a[b][__INDEX__][c]` are the same field in different rows.

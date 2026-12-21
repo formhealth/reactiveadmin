@@ -24,9 +24,9 @@ module ReactiveAdmin
 
     IDENTITY_ENV = "reactiveadmin.auth.identity".freeze
 
-    # `scopes` nil means the token carries no scope claim, so no scope is required of it.
+    # `scopes` nil means the token carries no scope claim: it holds only the read scope.
     Identity = Data.define(:user, :scopes, :client_id) do
-      def allows?(scope) = scope.blank? || scopes.nil? || scopes.include?(scope)
+      def allows?(scope) = scope.blank? || (scopes || [ReactiveAdmin.config.mcp.read_scope]).include?(scope)
     end
 
     class Session
@@ -125,6 +125,9 @@ module ReactiveAdmin
       adapter = adapter_for(request)
       request.env[IDENTITY_ENV] = (adapter.authenticate(request) if adapter.token_based?)
     end
+
+    # Whether this request may read full values: a session always, a token with the reveal scope.
+    def reveals?(request) = !token_based?(request) || !!identity(request)&.allows?(ReactiveAdmin.config.mcp.reveal_scope)
 
     def challenge(error: nil, scope: nil)
       url = ReactiveAdmin.config.mcp.resource_metadata_url

@@ -26,7 +26,7 @@ module ReactiveAdmin
     def audit_writes? = false
 
     # Every message is a POST, but the tool behind it is what reads or writes, and its request is held to its own scope.
-    def required_scope = ReactiveAdmin.config.mcp.read_scope
+    def required_scopes = [ReactiveAdmin.config.mcp.read_scope]
 
     # Before authentication: a disabled or foreign-origin request learns nothing about the app.
     def process_action(*)

@@ -3,7 +3,10 @@ module McpHelpers
 
   def json_headers = ApiHelpers::JSON_HEADERS
 
-  def token_for(user, **) = DummyTokens.issue(user, **)
+  ALL_SCOPES = %w[admin:read admin:write admin:reveal].freeze
+
+  # Pass `scopes: nil` for a token whose resolver returns a bare user.
+  def token_for(user, scopes: ALL_SCOPES, **) = DummyTokens.issue(user, scopes:, **)
 
   def bearer(token) = {"Authorization" => "Bearer #{token}"}
 

@@ -184,7 +184,48 @@ RSpec.describe "MCP endpoint", type: :request do
     it "offers a read-only token only the read tools" do
       names = rpc("tools/list", token: read_only).dig("result", "tools").pluck("name")
 
-      expect(names).to eq(%w[list_resources describe_resource list_records get_record get_page get_form field_options reveal_value count_records])
+      expect(names).to eq(%w[list_resources describe_resource list_records get_record get_page get_form field_options count_records])
+    end
+
+    it "offers a token without scopes only the read tools, and answers a write tool as unknown" do
+      bare = token_for(admin, scopes: nil)
+      names = rpc("tools/list", token: bare).dig("result", "tools").pluck("name")
+      expect(names).to eq(%w[list_resources describe_resource list_records get_record get_page get_form field_options count_records])
+
+      reply = rpc("tools/call", {name: "create_record", arguments: {resource: "posts", values: {title: "No"}}}, token: bare)
+      expect(reply["error"]).to include("code" => -32602, "message" => "Unknown tool: create_record")
+    end
+
+    it "offers reveal_value only with the reveal scope" do
+      first_post.update!(metadata: {"notes" => "n" * 3_000, "plan" => {"a" => 1}})
+      path = call_tool("get_record", {resource: "posts", id: first_post.id.to_s}, token:)["fields"]["Metadata"]["expand_path"]
+
+      reply = rpc("tools/call", {name: "reveal_value", arguments: {expand_path: path}}, token: read_only)
+      expect(reply["error"]).to include("code" => -32602, "message" => "Unknown tool: reveal_value")
+
+      revealer = token_for(admin, scopes: %w[admin:read admin:reveal])
+      expect(rpc("tools/list", token: revealer).dig("result", "tools").pluck("name")).to include("reveal_value")
+      expect(call_tool("reveal_value", {expand_path: path, path: "plan"}, token: revealer)).to eq("value" => {"a" => 1})
+    end
+
+    it "summarizes long text in get_form for a token without the reveal scope" do
+      config = ReactiveAdmin::Registry.find("memos")
+      saved = config.reactive_options[:mcp]
+      ReactiveAdmin::Mcp::Access.declare(config, :full)
+      long = "x" * (ReactiveAdmin.config.inline_text_limit + 1)
+      memo = Memo.create!(title: "Long", summary: long)
+      field = ->(token) { call_tool("get_form", {resource: "memos", id: memo.id.to_s}, token:)["fields"].find { it["key"] == "summary" } }
+
+      expect(field.call(token_for(admin, scopes: %w[admin:read admin:write]))).to include("summary" => {"kind" => "scalar", "size" => long.bytesize}).and(satisfy { !it.key?("value") })
+      expect(field.call(token)["value"]).to start_with("xxxx")
+    ensure
+      config.reactive_options[:mcp] = saved
+    end
+
+    it "offers reveal_value to any token when the reveal scope is configured off" do
+      with_mcp(reveal_scope: nil) do
+        expect(rpc("tools/list", token: token_for(admin, scopes: nil)).dig("result", "tools").pluck("name")).to include("reveal_value")
+      end
     end
 
     it "answers a write tool it doesn't offer as unknown, and changes nothing" do

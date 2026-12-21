@@ -51,7 +51,7 @@ export interface FormField {
   value?: unknown;
   /** `content` only: the nodes to show, in order, as a page's layout within the form's record. */
   layout?: Node[];
-  /** json controls on an existing record: sent with `value: null` when the stored value is over the inline limit or holds a masked key at any depth. Nested masked keys read `[masked]` once loaded. */
+  /** json controls on an existing record: sent with `value: null` when the stored value is over the inline limit or holds a masked key at any depth. Nested masked keys read `[masked]` once loaded. Text on an existing record, for a bearer token without the reveal scope: sent with `value: null` and kind `scalar` when it is over `inline_text_limit` bytes. */
   summary?: FormFieldSummary;
   /** json controls with a `summary`: API path of getRecordValue (an audited view) that returns the full value for editing. Absent for fields inside nested rows, which stay unchanged. */
   expand_path?: string;
