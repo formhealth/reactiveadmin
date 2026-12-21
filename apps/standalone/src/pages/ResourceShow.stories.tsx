@@ -180,13 +180,13 @@ const sideBySide =
   }
 
 // Columns sit side by side once the content area (not the viewport) fits two readable ones: at 1024 the nav rail
-// leaves too little, so they stack.
-export const TwoColumns1024: Story = { ...twoColumnStory(1024), play: stacked }
+// leaves just enough.
+export const TwoColumns1024: Story = { ...twoColumnStory(1024), play: sideBySide() }
 export const TwoColumns1280: Story = { ...twoColumnStory(1280), play: sideBySide() }
 export const TwoColumns1440: Story = { ...twoColumnStory(1440), play: sideBySide() }
 export const TwoColumnsMobile: Story = { ...twoColumnStory(390), play: stacked }
 
-export const SplitColumns1024: Story = { ...twoColumnStory(1024, splitColumns), play: stacked }
+export const SplitColumns1024: Story = { ...twoColumnStory(1024, splitColumns), play: sideBySide(2) }
 export const SplitColumns1280: Story = { ...twoColumnStory(1280, splitColumns), play: sideBySide(2) }
 export const SplitColumns1440: Story = { ...twoColumnStory(1440, splitColumns), play: sideBySide(2) }
 export const SplitColumnsMobile: Story = { ...twoColumnStory(390, splitColumns), play: stacked }
