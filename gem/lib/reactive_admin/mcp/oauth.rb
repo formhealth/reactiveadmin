@@ -22,6 +22,8 @@ module ReactiveAdmin
       # callback itself can't be trusted.
       class Error < StandardError
         attr_reader :code
+        # The client's validated callback carrying this error, for errors raised after the callback was checked.
+        attr_accessor :callback
 
         def initialize(code, message, redirectable: true)
           super(message)
@@ -103,12 +105,18 @@ module ReactiveAdmin
         raise Error.new("invalid_request", "redirect_uri must be a loopback http URL this client may use.", redirectable: false) unless valid_path
         raise Error.new("invalid_request", "state is too long.", redirectable: false) if params["state"].to_s.length > MAX_LENGTHS["state"]
 
+        check_grant(params)
+        params.slice("client_id", "redirect_uri", "code_challenge", "state").compact_blank
+      rescue Error => e
+        e.callback = callback(params["redirect_uri"], error: e.code, error_description: e.message, state: params["state"].presence) if e.redirectable?
+        raise
+      end
+
+      def check_grant(params)
         raise Error.new("unsupported_response_type", "response_type must be code.") unless params["response_type"] == "code"
         raise Error.new("invalid_request", "PKCE with S256 is required.") unless params["code_challenge_method"] == "S256" && CHALLENGE.match?(params["code_challenge"])
         raise Error.new("invalid_scope", "The only scope is #{scope}.") unless scope_valid?(params["scope"])
         raise Error.new("invalid_target", "resource must be #{resource}.") unless resource_valid?(params["resource"])
-
-        params.slice("client_id", "redirect_uri", "code_challenge", "state").compact_blank
       end
 
       def scope_valid?(requested) = requested.blank? || requested.to_s.split.uniq == [scope]
