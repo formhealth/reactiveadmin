@@ -496,13 +496,13 @@ Subscribe with `ReactiveAdmin.on_audit`. It yields a frozen `ReactiveAdmin::Audi
 
 | Field | Value |
 | --- | --- |
-| `kind` | `write`, `write_rejected`, `export`, `value_viewed`, `lookup`, `mcp_call`, `degraded`, `view`, or `ui_switch`. |
+| `kind` | `write`, `write_rejected`, `export`, `value_viewed`, `lookup`, `mcp_call`, `degraded`, `view`, `ui_switch`, or, from the [built-in authorization server](mcp.md#built-in-authorization-server), `oauth_authorized`, `oauth_denied`, `oauth_token` or `oauth_rejected`. |
 | `user_id` | The signed-in user. `nil` for `degraded`. |
 | `resource` | The route key, or `nil`. |
 | `action` | The controller action (`create`, `batch_action`, `show`), the MCP tool's verb or `run_action`'s action, or `nil`. |
 | `record_ids` | Ids as strings. Every selected id for a batch action. Empty when no record applies. |
-| `channel` | `session`, `token` (a bearer token on the API), or `mcp` (the MCP endpoint and the requests its tools make). `nil` outside a request. |
-| `client_id` | The `client_id` your bearer block returned, or `nil`. |
+| `channel` | `session`, `token` (a bearer token on the API), `mcp` (the MCP endpoint and the requests its tools make), or `oauth` (the built-in authorization server). `nil` outside a request. |
+| `client_id` | The `client_id` your bearer block returned, the OAuth client, or `nil`. |
 | `request_id` | The request's `X-Request-Id`. |
 | `correlation_id` | The same as `request_id`, except on the requests an MCP tool makes, where it is the id of the tool call's request. A `write` with `channel: "mcp"` shares it with its `mcp_call`, and so does a `degraded` raised while a tool's request renders. |
 | `outcome` | `ok`, `rejected` (`write_rejected`), `error` (a failed `mcp_call`), or `degraded`. |

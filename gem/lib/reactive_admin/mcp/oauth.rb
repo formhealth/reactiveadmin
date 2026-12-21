@@ -76,20 +76,27 @@ module ReactiveAdmin
 
       # Raised at route drawing, so a misconfigured host fails at boot rather than on a login.
       def validate!
-        uri = URI.parse(issuer.to_s)
+        uri = begin
+          URI.parse(issuer.to_s)
+        rescue URI::InvalidURIError
+          raise ArgumentError, "mcp.oauth.issuer is not a URL"
+        end
         raise ArgumentError, "mcp.oauth.issuer must be an origin like https://admin.example.com" unless %w[http https].include?(uri.scheme) && uri.host && uri.path.empty? && !uri.query
         raise ArgumentError, "mcp.oauth.eligible is required" unless config.eligible.respond_to?(:call)
         raise ArgumentError, "mcp.oauth.find_user is required" unless config.find_user.respond_to?(:call)
         raise ArgumentError, "mcp.oauth needs mcp.read_scope" if scope.blank?
+        raise ArgumentError, "mcp.oauth needs a page that calls ReactiveAdmin::Mcp::OAuth.connections_page" unless consent_page
         # One-time codes are consumed through the cache; a per-process or null cache would let a code be redeemed twice.
-        if Rails.env.production? && [ActiveSupport::Cache::NullStore, ActiveSupport::Cache::MemoryStore].any? { Rails.cache.is_a?(it) }
+        if !Rails.env.local? && [ActiveSupport::Cache::NullStore, ActiveSupport::Cache::MemoryStore].any? { Rails.cache.is_a?(it) }
           raise ArgumentError, "mcp.oauth needs a cache shared by every process (Rails.cache is #{Rails.cache.class})"
         end
       end
 
       # The validated authorization request, or Error.
       def authorization_request(params)
-        params = params.to_h.slice(*%w[client_id redirect_uri response_type code_challenge code_challenge_method scope resource state]).transform_values { it.is_a?(Array) ? it : it.to_s }
+        params = params.to_h.slice(*%w[client_id redirect_uri response_type code_challenge code_challenge_method scope resource state])
+        raise Error.new("invalid_request", "Every parameter must be given once.", redirectable: false) unless params.values.all?(String)
+
         entry = client(params["client_id"]) or raise Error.new("invalid_client", "Unknown client_id.", redirectable: false)
         redirect = LOOPBACK.match(params["redirect_uri"].to_s) if params["redirect_uri"].to_s.length <= MAX_LENGTHS["redirect_uri"]
         valid_path = redirect && (entry[:redirect_path].nil? || redirect[:path] == entry[:redirect_path])
@@ -106,7 +113,7 @@ module ReactiveAdmin
 
       def scope_valid?(requested) = requested.blank? || requested.to_s.split.uniq == [scope]
 
-      def resource_valid?(requested) = Array(requested).all? { same_url?(it, resource) }
+      def resource_valid?(requested) = requested.blank? || (requested.is_a?(String) && same_url?(requested, resource))
 
       def same_url?(a, b) = normalize(a) == normalize(b)
 
@@ -120,8 +127,7 @@ module ReactiveAdmin
 
       # Where the admin is sent to approve: the page that called `connections_page`, with the request sealed.
       def consent_url(request)
-        page = consent_page or raise "mcp.oauth is enabled but no page calls ReactiveAdmin::Mcp::OAuth.connections_page"
-        "/#{page.namespace.name}/#{page.underscored_resource_name}?#{{mcp_request: seal(request, :request, expires_in: REQUEST_TTL)}.to_query}"
+        "#{issuer}/#{ReactiveAdmin.config.namespace}/#{consent_page.underscored_resource_name}?#{{mcp_request: seal(request, :request, expires_in: REQUEST_TTL)}.to_query}"
       end
 
       def consent_page = Registry.pages.find { it.reactive_options[:mcp_oauth_consent] }
@@ -182,6 +188,9 @@ module ReactiveAdmin
 
       def eligible?(user, request:, consented_at:) = !!config.eligible.call(user, request:, consented_at:)
 
+      # Whether this admin may approve a client now.
+      def approvable?(user, request) = !!user && ReactiveAdmin.config.mcp.enabled_for?(user) && eligible?(user, request:, consented_at: Time.current)
+
       def seal(payload, kind, expires_in:) = encryptor.encrypt_and_sign(payload, purpose: "reactiveadmin.mcp_oauth.#{kind}", expires_in:)
 
       def unseal(value, kind)
@@ -209,7 +218,12 @@ module ReactiveAdmin
       def connections_page(dsl)
         dsl.config.reactive_options[:mcp_oauth_consent] = true
         dsl.api :session_only
-        dsl.reactive { mcp :none }
+        dsl.reactive do
+          expose true
+          mcp :none
+        end
+        # The Authorize button mustn't be framed. The new admin's page is its shell, which carries the host's own headers.
+        dsl.controller { after_action { response.headers["X-Frame-Options"] = "DENY" } }
         dsl.content(title: dsl.config.name) { OAuth::Consent.new(self).render }
       end
 

@@ -35,7 +35,14 @@ Every option has a default, so you only set the ones you need. The table lists e
 | `mcp.default` | `:read_only` | What agents get of a resource or page whose registration has no `reactive { mcp ... }`. `:read_only` offers the read tools only, `:none` leaves it out of MCP, and `:full` offers everything the `api` guards and the policy allow. Other values raise `ArgumentError`. See [MCP](mcp.md#resource-modes). |
 | `mcp.read_scope`, `mcp.write_scope` | `"admin:read"`, `"admin:write"` | Scopes a bearer token needs for reads and for writes. A token whose resolver returns no `scopes:` holds only the read scope. `nil` stops requiring one. |
 | `mcp.reveal_scope` | `"admin:reveal"` | Scope a bearer token needs, besides the read scope, for full values: `_value`, the `reveal_value` tool and CSV exports. Without it, edit forms summarize long text and send a custom input with no typed control as an empty `html` field. `nil` stops requiring it. |
-| `mcp.resource_metadata_url` | `nil` | URL of your OAuth protected resource metadata (RFC 9728), sent in `WWW-Authenticate` on `401`. |
+| `mcp.resource_metadata_url` | `nil` | URL of your OAuth protected resource metadata (RFC 9728), sent in `WWW-Authenticate` on `401`. Defaults to the built-in document while `mcp.oauth` is enabled. |
+| `mcp.oauth.issuer` | `nil` | This site's origin. Setting it draws the [built-in authorization server](mcp.md#built-in-authorization-server)'s routes. |
+| `mcp.oauth.enabled` | `false` | `true`, `false`, or `-> { boolean }`: the environment switch. Off answers `404`. |
+| `mcp.oauth.clients` | `{}` | Allowed client IDs: `{client_id => name}` or `{client_id => {name:, redirect_path:}}`. |
+| `mcp.oauth.find_user` | `nil` | Required. `->(id) { user }`. |
+| `mcp.oauth.eligible` | `nil` | Required. `->(user, request:, consented_at:) { boolean }`, at approval and on every MCP request. |
+| `mcp.oauth.key_version` | `"1"` | Change it to invalidate every code and token. |
+| `mcp.oauth.path` | `"/oauth"` | Where the authorize and token endpoints live. |
 | `mcp.allowed_origins` | `[]` | Browser origins besides this site's own that may call `_mcp`. Requests with no `Origin` header always pass. |
 | `mcp.max_response_bytes`, `mcp.max_per_page` | `20_000`, `25` | Cap on one tool result, and on `per_page` for `list_records`. |
 | `mcp.instructions` | built in | Text `initialize` hands the agent. |
