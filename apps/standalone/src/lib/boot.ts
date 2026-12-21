@@ -28,7 +28,7 @@ export function boundedSession(read: () => Promise<Session> = fetchSession, time
 }
 
 // Runs before the first render. True when the browser is on its way to classic.
-export async function leaveIfUnavailable(session: () => Promise<Pick<Session, 'ui'>> = fetchSession, isHosted = hosted, go = goClassic, store = storeUiChoice, cache: Pick<QueryClient, 'setQueryData'> = queryClient) {
+export async function leaveIfUnavailable(session: () => Promise<Session> = fetchSession, isHosted = hosted, go = goClassic, store = storeUiChoice, cache: Pick<QueryClient, 'setQueryData'> = queryClient) {
   if (!isHosted) return false
   try {
     const current = await session()
