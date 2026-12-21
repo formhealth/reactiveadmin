@@ -40,6 +40,18 @@ module ReactiveAdmin
       router.match "#{ns}/*path", to: NOT_FOUND, via: :all, format: false, as: :not_found
     end
     ui_routes(router)
+    oauth_routes(router) if config.mcp.oauth.issuer.present?
+  end
+
+  # Outside the API scope: these answer in JSON, plain text and redirects, never the ReactiveAdmin format.
+  def self.oauth_routes(router)
+    Mcp::OAuth.validate!
+    path = config.mcp.oauth.path
+    router.get "/.well-known/oauth-authorization-server", to: "reactive_admin/oauth#authorization_server", format: false, as: :reactiveadmin_oauth_server
+    router.get "/.well-known/oauth-protected-resource(/*resource_path)", to: "reactive_admin/oauth#protected_resource", format: false, as: :reactiveadmin_oauth_resource
+    router.get "#{path}/authorize", to: "reactive_admin/oauth#authorize", format: false, as: :reactiveadmin_oauth_authorize
+    router.post "#{path}/authorize", to: "reactive_admin/oauth_consents#create", format: false, as: :reactiveadmin_oauth_consent
+    router.post "#{path}/token", to: "reactive_admin/oauth#token", format: false, as: :reactiveadmin_oauth_token
   end
 
   # The built client's files, for hosts whose static file server doesn't serve them.
