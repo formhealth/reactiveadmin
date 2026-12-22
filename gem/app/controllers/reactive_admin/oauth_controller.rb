@@ -9,7 +9,13 @@ module ReactiveAdmin
 
     def authorization_server = render(json: Mcp::OAuth.authorization_server_metadata)
 
-    def protected_resource = render(json: Mcp::OAuth.protected_resource_metadata)
+    # RFC 9728 puts the resource's path after the well-known path; this server describes only the MCP endpoint.
+    def protected_resource
+      path = request.path_parameters[:resource_path]
+      return head(:not_found) unless path.nil? || "/#{path}" == Mcp::OAuth.mcp_path
+
+      render json: Mcp::OAuth.protected_resource_metadata
+    end
 
     def authorize
       request_params = Mcp::OAuth.authorization_request(params.to_unsafe_h)
@@ -40,8 +46,10 @@ module ReactiveAdmin
     def verified_request? = action_name == "token" || super
 
     def rejected(error)
-      # Anyone can call these endpoints, so only an allowlisted client_id reaches the audit trail.
-      client_id = params[:client_id] if params[:client_id].is_a?(String) && Mcp::OAuth.client(params[:client_id])
+      # Anyone can call these endpoints, so only requests naming an allowlisted client reach the audit trail.
+      client_id = params[:client_id]
+      return unless client_id.is_a?(String) && Mcp::OAuth.client(client_id)
+
       Audit.publish(:oauth_rejected, self, user_id: nil, client_id:, channel: "oauth", status: "rejected", error: error.code)
     end
   end

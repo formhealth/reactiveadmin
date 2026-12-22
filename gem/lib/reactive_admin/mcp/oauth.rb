@@ -11,10 +11,11 @@ module ReactiveAdmin
       REQUEST_TTL = 10.minutes
       CODE_TTL = 60.seconds
       ACCESS_TTL = 12.hours
+      # localhost too: Claude Code registers http://localhost callbacks.
       LOOPBACK = %r{\Ahttp://(?:127\.0\.0\.1|\[::1\]|localhost)(?::\d{1,5})?(?<path>/[A-Za-z0-9\-._~%/]*)?\z}
       CHALLENGE = /\A[A-Za-z0-9_-]{43}\z/
       VERIFIER = /\A[A-Za-z0-9\-._~]{43,128}\z/
-      MAX_LENGTHS = {"redirect_uri" => 128, "state" => 128}.freeze
+      MAX_LENGTHS = {"redirect_uri" => 128, "state" => 512}.freeze
       # Not `code`: the gem masks columns matching filter_parameters, and a logged code is useless without its verifier.
       FILTERED_PARAMS = [/\Acode_verifier\z/, /\Amcp_request\z/].freeze
 
@@ -96,8 +97,8 @@ module ReactiveAdmin
           raise ArgumentError, "mcp.oauth needs an mcp.#{name} distinct from the read scope" if required.to_s.strip.empty? || required.to_s.strip == scope.to_s.strip
         end
         raise ArgumentError, "mcp.oauth needs a page that calls ReactiveAdmin::Mcp::OAuth.connections_page" unless consent_page
-        # One-time codes are consumed through the cache; a per-process or null cache would let a code be redeemed twice.
-        if !Rails.env.local? && [ActiveSupport::Cache::NullStore, ActiveSupport::Cache::MemoryStore].any? { Rails.cache.is_a?(it) }
+        # Codes are consumed through the cache, so a null, per-process or FileStore cache (per host, non-atomic unless_exist) would let one be redeemed twice.
+        if !Rails.env.local? && [ActiveSupport::Cache::NullStore, ActiveSupport::Cache::MemoryStore, ActiveSupport::Cache::FileStore].any? { Rails.cache.is_a?(it) }
           raise ArgumentError, "mcp.oauth needs a cache shared by every process (Rails.cache is #{Rails.cache.class})"
         end
       end
@@ -108,15 +109,15 @@ module ReactiveAdmin
         raise Error.new("invalid_request", "Every parameter must be given once.", redirectable: false) unless params.values.all?(String)
 
         entry = client(params["client_id"]) or raise Error.new("invalid_client", "Unknown client_id.", redirectable: false)
-        redirect = LOOPBACK.match(params["redirect_uri"].to_s) if params["redirect_uri"].to_s.length <= MAX_LENGTHS["redirect_uri"]
+        redirect = LOOPBACK.match(params["redirect_uri"].to_s) if params["redirect_uri"].to_s.bytesize <= MAX_LENGTHS["redirect_uri"]
         valid_path = redirect && (entry[:redirect_path].nil? || redirect[:path] == entry[:redirect_path])
         raise Error.new("invalid_request", "redirect_uri must be a loopback http URL this client may use.", redirectable: false) unless valid_path
-        raise Error.new("invalid_request", "state is too long.", redirectable: false) if params["state"].to_s.length > MAX_LENGTHS["state"]
+        raise Error.new("invalid_request", "state is too long.", redirectable: false) if params["state"].to_s.bytesize > MAX_LENGTHS["state"]
 
         check_grant(params)
-        params.slice("client_id", "redirect_uri", "code_challenge", "state").compact_blank
+        params.slice("client_id", "redirect_uri", "code_challenge", "state").compact
       rescue Error => e
-        e.callback = callback(params["redirect_uri"], error: e.code, error_description: e.message, state: params["state"].presence) if e.redirectable?
+        e.callback = callback(params["redirect_uri"], error: e.code, error_description: e.message, state: params["state"]) if e.redirectable?
         raise
       end
 
@@ -177,7 +178,7 @@ module ReactiveAdmin
       end
 
       def pkce_valid?(verifier, challenge)
-        return false unless VERIFIER.match?(verifier.to_s) && challenge
+        return false unless verifier.is_a?(String) && VERIFIER.match?(verifier) && challenge
 
         ActiveSupport::SecurityUtils.secure_compare(Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false), challenge)
       end
@@ -193,6 +194,7 @@ module ReactiveAdmin
         return unless request.env[Api::ENV_KEY] || request.path == mcp_path
 
         claims = unseal(token, :access) or return
+        return unless client(claims["cid"])
         user = active_user(claims["sub"], consented_at: claims["cat"]) or return
         {user:, scopes: [scope], client_id: claims["cid"]}
       end

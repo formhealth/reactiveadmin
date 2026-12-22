@@ -64,6 +64,14 @@ RSpec.describe "MCP OAuth", type: :request do
       expect(response.parsed_body).to eq("resource" => resource, "authorization_servers" => ["http://www.example.com"], "scopes_supported" => ["admin:read"], "bearer_methods_supported" => ["header"])
     end
 
+    it "describes only the MCP endpoint as a protected resource" do
+      get "/.well-known/oauth-protected-resource"
+      expect(response).to have_http_status(:ok)
+
+      get "/.well-known/oauth-protected-resource/api/admin/posts"
+      expect(response).to have_http_status(:not_found)
+    end
+
     it "points the MCP endpoint's 401 at the protected resource metadata" do
       post "/api/admin/_mcp", params: "{}", headers: {"CONTENT_TYPE" => "application/json"}
 
@@ -105,7 +113,7 @@ RSpec.describe "MCP OAuth", type: :request do
       "an unknown client" => {client_id: "https://other.example/meta.json"},
       "a non-loopback redirect" => {redirect_uri: "https://evil.example/callback"},
       "a loopback lookalike" => {redirect_uri: "http://127.0.0.1@evil.example/callback"},
-      "an oversized state" => {state: "s" * 129},
+      "an oversized state" => {state: "s" * 513},
       "a repeated parameter" => {state: %w[a b]}
     }.each do |name, params|
       it "refuses #{name} in place, without redirecting" do
@@ -114,6 +122,26 @@ RSpec.describe "MCP OAuth", type: :request do
         expect(response).to have_http_status(:bad_request)
         expect(response.location).to be_nil
       end
+    end
+
+    it "leaves requests naming an unknown client out of the audit trail" do
+      get "/oauth/authorize", params: authorize_params.merge(client_id: "https://other.example/meta.json")
+
+      expect(events).to be_empty
+    end
+
+    it "returns a whitespace state verbatim, on errors and after approval" do
+      get "/oauth/authorize", params: authorize_params.merge(state: "  ", response_type: "token")
+      expect(query(response.location)).to include("state" => "  ")
+
+      authorize_params[:state] = "  "
+      expect(query(approve)).to include("state" => "  ", "code" => be_present)
+    end
+
+    it "measures state in bytes" do
+      get "/oauth/authorize", params: authorize_params.merge(state: "é" * 257)
+
+      expect(response).to have_http_status(:bad_request)
     end
 
     it "holds a pinned client to its callback path" do
@@ -300,6 +328,13 @@ RSpec.describe "MCP OAuth", type: :request do
       expect(response).to have_http_status(:unauthorized)
       expect(redeem(issued, grant_type: "refresh_token")).to include("error" => "unsupported_grant_type")
     end
+
+    it "refuses a verifier that isn't a string" do
+      post "/oauth/token", params: {grant_type: "authorization_code", code:, client_id:, redirect_uri:, code_verifier: 10**42, resource:}.to_json,
+        headers: {"CONTENT_TYPE" => "application/json"}
+
+      expect(response.parsed_body).to include("error" => "invalid_grant")
+    end
   end
 
   describe "the access token" do
@@ -319,7 +354,7 @@ RSpec.describe "MCP OAuth", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "stops working once the admin isn't eligible, the server is off, the key changes or it expires" do
+    it "stops working once the admin isn't eligible, the server is off, the key changes, the client is removed or it expires" do
       token = access_token
 
       oauth.eligible = ->(_user, request:, consented_at:) { consented_at > 1.minute.from_now }
@@ -336,6 +371,12 @@ RSpec.describe "MCP OAuth", type: :request do
       rpc("ping", token:)
       expect(response).to have_http_status(:unauthorized)
       oauth.key_version = "1"
+
+      clients = oauth.clients
+      oauth.clients = clients.except(client_id)
+      rpc("ping", token:)
+      expect(response).to have_http_status(:unauthorized)
+      oauth.clients = clients
 
       travel(12.hours + 1.second) { rpc("ping", token:) }
       expect(response).to have_http_status(:unauthorized)
@@ -368,7 +409,7 @@ RSpec.describe "MCP OAuth", type: :request do
       mcp.write_scope = saved
     end
 
-    it "refuses to boot with an issuer that isn't an https origin, or a write or reveal scope its tokens would hold" do
+    it "refuses to boot with an issuer that isn't an https origin, a file cache, or a write or reveal scope its tokens would hold" do
       validate = -> { ReactiveAdmin::Mcp::OAuth.validate! }
       original = oauth.issuer
       ["https://admin.example.com#x", "https://user@admin.example.com", "https://admin.example.com/admin"].each do |issuer|
@@ -379,6 +420,10 @@ RSpec.describe "MCP OAuth", type: :request do
       oauth.issuer = "http://admin.example.com"
       allow(Rails.env).to receive(:local?).and_return(false)
       expect(&validate).to raise_error(ArgumentError, /https/)
+      oauth.issuer = "https://admin.example.com"
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::FileStore.new(Dir.tmpdir))
+      expect(&validate).to raise_error(ArgumentError, /FileStore/)
+      allow(Rails).to receive(:cache).and_call_original
       oauth.issuer = original
       allow(Rails.env).to receive(:local?).and_call_original
 
