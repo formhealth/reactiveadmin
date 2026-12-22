@@ -2,7 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
-## Unreleased
+## 0.8.0
+
+A minor release: it adds an optional OAuth authorization server for MCP clients. A host that doesn't set `config.mcp.oauth.issuer` sees only the two changes below.
+
+### Upgrading
+
+- `code_verifier` and `mcp_request` are added to `filter_parameters` in every host, so a column with either name is masked like any other filtered column.
+- In the React client, two AA `columns` now sit side by side down to 42rem of container width (about a 1024px screen), where they used to stack. Check pages that relied on the stacked layout.
+- To turn on the authorization server, see [MCP](docs/guide/mcp.md#built-in-authorization-server). Setting `issuer` adds boot checks: an https origin outside development and test, the `find_user` and `eligible` hooks, a page that calls `connections_page`, write and reveal scopes distinct from the read scope, and, outside development and test, a cache shared by every process (not null, memory or file).
 
 ### Added
 
