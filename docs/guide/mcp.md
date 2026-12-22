@@ -116,7 +116,7 @@ ActiveAdmin.register_page "MCP Access" do
 end
 ```
 
-- **Routes:** with `issuer` set, `ReactiveAdmin.routes` also draws `GET /.well-known/oauth-authorization-server`, `GET /.well-known/oauth-protected-resource{mcp path}`, `GET` and `POST /oauth/authorize`, and `POST /oauth/token`. `config.mcp.oauth.path` moves the `/oauth` pair. While `enabled` is false they answer `404`. `resource_metadata_url` defaults to the protected resource document.
+- **Routes:** with `issuer` set, `ReactiveAdmin.routes` also draws `GET /.well-known/oauth-authorization-server`, `GET /.well-known/oauth-protected-resource{mcp path}` (any other path under it answers `404`), `GET` and `POST /oauth/authorize`, and `POST /oauth/token`. `config.mcp.oauth.path` moves the `/oauth` pair. While `enabled` is false they answer `404`. `resource_metadata_url` defaults to the protected resource document.
 - **Policy:** your authorization adapter's rule for the page applies to approving as well as to seeing it. `connections_page` exposes the page (`expose true`), so it works with `config.expose = :listed`.
 - **Sign-in:** `GET /oauth/authorize` checks the request without reading the session, then sends the admin to the page that calls `connections_page`. Your admin authentication signs them in there.
   - The page names the client and the exact loopback callback, with Authorize and Deny.
@@ -127,14 +127,14 @@ end
 - **Tokens:**
   - An access token lasts 12 hours, with no refresh token. The client asks the admin again after that.
   - It holds the read scope only and authenticates only on `_mcp`, never on the raw API, so resource modes and `mcp :none` always apply.
-  - Codes last 60 seconds and are redeemed once. That needs a `Rails.cache` shared by every process, so production refuses to boot with a null or memory store.
+  - Codes last 60 seconds and are redeemed once. That needs a `Rails.cache` shared by every process, so outside development and test, boot fails with a null, memory or file store.
   - To invalidate every token at once, change `config.mcp.oauth.key_version`.
-- **Clients:** keys are client ID strings. A value can be `{name:, redirect_path: "/callback"}` to also pin the callback path. Loopback means `127.0.0.1`, `[::1]` or `localhost`, any port.
+- **Clients:** keys are client ID strings. A value can be `{name:, redirect_path: "/callback"}` to also pin the callback path. Removing a client ends its tokens. Loopback means `127.0.0.1`, `[::1]` or `localhost`, any port. `state` may be up to 512 bytes; it travels in the consent URL, so keep your login redirect's stored return URL large enough.
 - **Your own tokens too:** only one bearer adapter answers a request, so chain them: `Bearer.new { |token, request| MyTokens.resolve(token) || ReactiveAdmin::Mcp::OAuth.identify(token, request) }`.
 - **Boot checks:** the issuer must be an `https` origin outside development and test, and `mcp.write_scope` and `mcp.reveal_scope` must be set and differ from the read scope, so OAuth tokens can never write or read full values. These checks run whenever `issuer` is set, even while `enabled` is false.
 - **Serve the admin from the issuer's origin.** Authorize is refused from any other origin, and tokens don't work under a `relative_url_root`. `enabled` is called a few times per request, so keep it cheap.
-- **Audit:** `oauth_authorized`, `oauth_denied`, `oauth_token` and `oauth_rejected` events carry the user and client IDs, never codes or tokens. `oauth_rejected` comes from unauthenticated requests, so its `client_id` is set only for an allowlisted client. `code_verifier` and `mcp_request` are added to `filter_parameters`. Filter `mcp_request` in your own request trackers as well.
-- **Hardening:** rate-limit `POST /oauth/token` with your app's limiter (Rack::Attack, for one). If your CSP has `form-action 'self'`, add `http://127.0.0.1:*` and `http://localhost:*`, or the browser blocks the redirect to the client after Authorize.
+- **Audit:** `oauth_authorized`, `oauth_denied`, `oauth_token` and `oauth_rejected` events carry the user and client IDs, never codes or tokens. `oauth_rejected` comes from unauthenticated requests, so it is published only for an allowlisted client. `code_verifier` and `mcp_request` are added to `filter_parameters`. Filter `mcp_request` in your own request trackers as well.
+- **Hardening:** rate-limit `GET /oauth/authorize` and `POST /oauth/token` with your app's limiter (Rack::Attack, for one). If your CSP has `form-action 'self'`, add `http://127.0.0.1:*` and `http://localhost:*`, or the browser blocks the redirect to the client after Authorize. The classic consent page sends `X-Frame-Options: DENY`; the new admin serves it inside its shell, so send `frame-ancestors 'none'` or `X-Frame-Options: DENY` from your app for that page too.
 
 ### 4. Turn it on
 
