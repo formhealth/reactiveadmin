@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
-## Unreleased
+## 0.9.0
+
+A minor release: AA `columns` in the React client lay out as declared from tablet width, so existing pages with three or more columns change layout.
 
 ### Upgrading
 
