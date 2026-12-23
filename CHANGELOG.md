@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/) from 1.0.
 
+## Unreleased
+
+### Upgrading
+
+- In the React client, three or more AA `columns` now sit side by side on tablets and laptops, where they used to stack, and a column's `max_width:` gives its leftover share to the other columns. Check pages that relied on the stacked layout. Add `min_width:` to columns that need more room; they wrap rather than shrink past it.
+
+### Changed
+
+- AA `columns` sit side by side, as declared, once the page content is 42rem wide, whatever their count. Three columns used to stack until 64rem and four or more until 80rem, which most laptops never reached. Columns whose min widths don't fit wrap to the next line.
+
 ## 0.8.0
 
 A minor release: it adds an optional OAuth authorization server for MCP clients. A host that doesn't set `config.mcp.oauth.issuer` sees only the two changes below.

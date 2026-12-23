@@ -59,7 +59,7 @@ export function WithSidebars({ sidebars = [], ctx, header, children }: IndexFram
       {rail ? (
         <div className="grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-6">
           <div className="flex min-w-0 flex-col gap-4">{children}</div>
-          <aside aria-label="Sidebar" className="sticky top-4 flex flex-col gap-3">
+          <aside aria-label="Sidebar" className="@container/page sticky top-4 flex flex-col gap-3">
             <SidebarSections sidebars={sidebars} ctx={ctx} />
           </aside>
         </div>

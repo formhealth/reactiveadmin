@@ -18,7 +18,10 @@ declare module 'storybook/internal/csf' {
 
 const withProviders: Decorator = (Story, { id, globals, parameters }) => (
   <Providers key={`${id}-${globals.theme}`} theme={globals.theme} route={parameters.route} routePath={parameters.routePath} storage={parameters.storage}>
-    <Story />
+    {/* Stands in for the app's `main`, the page container that `columns` lay out by. */}
+    <div className="@container/page">
+      <Story />
+    </div>
   </Providers>
 )
 

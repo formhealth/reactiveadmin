@@ -1,9 +1,9 @@
-import { useContext, useState, type CSSProperties } from 'react'
+import { useContext, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { uniqueKeys } from '@/lib/keys'
 import { cn } from '@/lib/utils'
-import { columnLimits, columnsLayout } from './columns'
+import { columnsLayout } from './columns'
 import { NodeList, type NodeProps } from './Node'
 import { TabParamsContext } from './tabParams'
 
@@ -59,19 +59,16 @@ export const Passthrough = ({ node }: NodeProps) => <NodeList nodes={node.childr
 
 export function ColumnsNode({ node }: NodeProps) {
   const columns = node.children ?? []
-  const { tracks, className } = columnsLayout(columns)
+  const layout = columnsLayout(columns)
   return (
     // A query container has no width of its own content, so it takes all it's given.
     <div className="@container w-full min-w-0">
-      <div style={{ '--tracks': tracks } as CSSProperties} className={cn('grid gap-4', className)}>
-        {columns.map((column, i) => {
-          const limits = columnLimits(column)
-          return (
-            <div key={i} style={limits.style} className={cn('flex min-w-0 flex-col gap-4', limits.className)}>
-              <NodeList nodes={column.children} />
-            </div>
-          )
-        })}
+      <div className={layout.className}>
+        {columns.map((column, i) => (
+          <div key={i} style={layout.columns[i].style} className={cn('flex flex-col gap-4', layout.columns[i].className)}>
+            <NodeList nodes={column.children} />
+          </div>
+        ))}
       </div>
     </div>
   )

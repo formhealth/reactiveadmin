@@ -126,7 +126,7 @@ export function Layout() {
             </div>
           </div>
         )}
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">
+        <main className="@container/page mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">
           <ShortcutsProvider>
             <Outlet />
           </ShortcutsProvider>

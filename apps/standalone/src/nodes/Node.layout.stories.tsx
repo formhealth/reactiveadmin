@@ -288,6 +288,30 @@ export const ColumnsWithNestedPairStacked: Story = {
   },
 }
 
+// The 18rem sidebar rail is a page of its own, so its columns stack.
+export const ColumnsInSidebarRail: Story = {
+  args: { node: { type: 'columns', children: [column([panel('Tasks', lines('Review draft'))]), column([panel('Task lists', lines('Weekly'))])] } },
+  decorators: [(Story) => <aside className="@container/page w-72"><Story /></aside>],
+  parameters: { viewportSize: { width: 1280, height: 360 } },
+  play: async ({ canvasElement }) => {
+    await expect(cardColumn(canvasElement, 'Task lists').getBoundingClientRect().top).toBeGreaterThan(cardColumn(canvasElement, 'Tasks').getBoundingClientRect().bottom)
+  },
+}
+
+// Min widths that don't fit side by side wrap, as classic AA's floats did; the wrapped column fills its line.
+export const ColumnsWrapAtMinWidth: Story = {
+  args: { node: { type: 'columns', children: ['Post', 'Tags', 'Comments'].map((title) => ({ type: 'column', min_width_css: '320px', children: [panel(title, text('At least 320px'))] })) } },
+  parameters: { viewportSize: { width: 900, height: 360 } },
+  play: async ({ canvasElement }) => {
+    const box = (title: string) => cardColumn(canvasElement, title).getBoundingClientRect()
+    const row = canvasElement.querySelector<HTMLElement>('.\\@container')!.getBoundingClientRect().width
+    await expect(box('Tags').top).toBe(box('Post').top)
+    await expect(box('Comments').top).toBeGreaterThan(box('Post').bottom)
+    await expect(box('Comments').width).toBeCloseTo(row, 0)
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+  },
+}
+
 export const OrderedList: Story = {
   args: { node: { type: 'list', ordered: true, children: [{ type: 'list_item', children: [text('Verify sources')] }, { type: 'list_item', children: [text('Schedule intake')] }] } },
   parameters: { viewportSize: { width: 500, height: 160 } },

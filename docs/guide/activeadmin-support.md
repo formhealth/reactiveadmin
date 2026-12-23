@@ -69,7 +69,7 @@ Index, show, form and page responses list what they fell back to in a `degraded`
 | --- | --- | --- |
 | Attributes tables, panels, and tables | Supported | Typed `attributes_table`, `panel`, and `table` nodes. |
 | Show block raises | Degraded | A raise inside a top-level element (a `panel`, `attributes_table`, `columns` or `tabs`) replaces only that element with an `error` node marked `section: true`. The other elements still render, and `_value` serves only attributes from elements that rendered. The response lists a `panel_failed` entry, such as `show/panel[2]`. A raise outside any element shows no attributes, `_value` serves none, and the response lists `show_block_failed`. Either way the gem logs a warning. |
-| `tabs` and `columns` | Supported (check) | Typed `tabs` and `columns` nodes. A `column` keeps `span:`, `max_width:` and `min_width:` (plain lengths: px, rem, em or %). Columns sit side by side when the content area fits them. ActiveAdmin 4 removed both components. There the gem defines them (see [ActiveAdmin 4](#activeadmin-4)), unless your app already does. |
+| `tabs` and `columns` | Supported (check) | Typed `tabs` and `columns` nodes. A `column` keeps `span:`, `max_width:` and `min_width:` (plain lengths: px, rem, em or %). Columns sit side by side from tablet width and stack on phones. ActiveAdmin 4 removed both components. There the gem defines them (see [ActiveAdmin 4](#activeadmin-4)), unless your app already does. |
 | Layout classes, such as `flex`, `lg:flex-row`, `w-2/3`, `mt-4`, `font-bold`, and `text-muted` | Supported | A safelisted subset maps to typed hints (layout, width, spacing, text alignment, marks, tone). Other classes are ignored and reported. See [Layout classes and inline styles](doctor.md#layout-classes-and-inline-styles). |
 | Inline `style:` | Partly supported | Declarations that land exactly on the same vocabulary translate (`margin-top: 8px`, `text-align: center`, `display: flex; gap: 20px`). The rest are ignored and reported. |
 | `panel header_action:` | Not supported | |
@@ -89,9 +89,9 @@ columns do
 end
 ```
 
-- **Width.** Columns sit side by side when their container is wide enough: two from 42rem, three from 64rem, and more from 80rem. Below that, they stack. The container is the content area, not the viewport, so the nav rail doesn't squeeze them.
+- **Width.** Columns sit side by side, as declared, once the page content is 42rem wide (a tablet, or a laptop with the nav rail open). Below that, on a phone, they stack. Nested columns follow the page, not the column they sit in, and columns in the sidebar rail stack. When columns' min widths don't fit side by side, the ones that don't fit wrap to the next line, as in classic ActiveAdmin. Nothing scrolls sideways.
 - **`span:`.** Each column takes a share of the row in proportion to its span. The default is 1. Spans are reduced to their ratio, so `span: 24` beside `span: 12` is 2:1, and scaled down proportionally when the largest is over 12. A span that isn't a positive integer counts as 1.
-- **`min_width:` and `max_width:`.** These limit a column within its share. A bare number means pixels, as in ActiveAdmin. Only plain lengths (px, rem, em, or %) reach the client. Other values, such as `calc()` or `var()`, are dropped.
+- **`min_width:` and `max_width:`.** These limit a column within its share. The share a capped column gives up goes to the others. A bare number means pixels, as in ActiveAdmin. Only plain lengths (px, rem, em, or %) reach the client. Other values, such as `calc()` or `var()`, are dropped.
 
 Each `tabs` group keeps its selected tab in the URL. The first group uses `?tab=`, and later groups use `?tab2=`, `?tab3=`, and so on, in page order. Sidebar groups are numbered after the main content's. Groups inside form content get their own prefixed parameters, so groups in different `has_many` rows don't collide.
 
