@@ -95,15 +95,20 @@ const twoColumns: ShowResponse = {
 const withRail: Decorator = (Story) => (
   <div className="flex min-h-screen">
     <div aria-hidden className="hidden w-72 shrink-0 border-r bg-sidebar lg:block" />
-    <div className="min-w-0 flex-1 px-4 py-5 sm:px-6">
+    <div className="@container/page min-w-0 flex-1 px-4 py-5 sm:px-6">
       <Story />
     </div>
   </div>
 )
 
-// `column span: 2` beside a plain `column`.
+// `column span: 2` beside a plain `column`, and the same four panels in three and four columns.
 const [main, side] = twoColumns.layout[0].children!
-const splitColumns: ShowResponse = { ...twoColumns, layout: [{ type: 'columns', children: [{ ...main, span: 2 }, side] }] }
+const withColumns = (...children: Node[]): ShowResponse => ({ ...twoColumns, layout: [{ type: 'columns', children }] })
+const splitColumns = withColumns({ ...main, span: 2 }, side)
+const [details, publishing, comments, tags] = [...main.children!, ...side.children!]
+const column = (...children: Node[]): Node => ({ type: 'column', children })
+const threeColumns = withColumns(main, column(comments), column(tags))
+const fourColumns = withColumns(column(details), column(publishing), column(comments), column(tags))
 
 const twoColumnStory = (width: number, response = twoColumns): Story => ({
   decorators: [withRail],
@@ -161,35 +166,47 @@ export const HtmlFallbackHeavy: Story = {
   parameters: { msw: { handlers: [http.get('/api/admin/posts/5000', () => HttpResponse.json(htmlHeavy))] } },
 }
 
-// Below the row's container width (1024px less the rail) the columns stack; from there the side column keeps its third.
 const columnBoxes = async (canvasElement: HTMLElement) => {
-  const canvas = within(canvasElement)
-  const column = async (title: string) => (await canvas.findByText(title)).closest('[data-slot=card]')!.parentElement!.getBoundingClientRect()
-  return [await column('Post details'), await column('Recent comments')]
+  await within(canvasElement).findByText('Post details')
+  return [...canvasElement.querySelector('.\\@container > div')!.children].map((column) => column.getBoundingClientRect())
 }
+// Below 42rem of page content (a phone) the columns stack; from there they sit side by side, shared by span.
 const stacked = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  const [first, second] = await columnBoxes(canvasElement)
-  await expect(second.top).toBeGreaterThanOrEqual(first.bottom)
+  const boxes = await columnBoxes(canvasElement)
+  for (let i = 1; i < boxes.length; i++) await expect(boxes[i].top).toBeGreaterThanOrEqual(boxes[i - 1].bottom)
 }
 const sideBySide =
-  (ratio = 1) =>
+  (...spans: number[]) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const [first, second] = await columnBoxes(canvasElement)
-    await expect(second.top).toBe(first.top)
-    await expect(Math.abs(first.width / second.width - ratio)).toBeLessThan(0.05)
+    const boxes = await columnBoxes(canvasElement)
+    for (const box of boxes) await expect(box.top).toBe(boxes[0].top)
+    for (const [i, box] of boxes.entries()) await expect(Math.abs(box.width / boxes[0].width - (spans[i] ?? 1))).toBeLessThan(0.05)
   }
 
-// Columns sit side by side once the content area (not the viewport) fits two readable ones: at 1024 the nav rail
-// leaves just enough.
+// 1024 is a laptop with the nav rail open, leaving about 43rem.
+export const TwoColumns375: Story = { ...twoColumnStory(375), play: stacked }
+export const TwoColumns768: Story = { ...twoColumnStory(768), play: sideBySide() }
 export const TwoColumns1024: Story = { ...twoColumnStory(1024), play: sideBySide() }
 export const TwoColumns1280: Story = { ...twoColumnStory(1280), play: sideBySide() }
-export const TwoColumns1440: Story = { ...twoColumnStory(1440), play: sideBySide() }
-export const TwoColumnsMobile: Story = { ...twoColumnStory(390), play: stacked }
+export const TwoColumns1600: Story = { ...twoColumnStory(1600), play: sideBySide() }
 
-export const SplitColumns1024: Story = { ...twoColumnStory(1024, splitColumns), play: sideBySide(2) }
-export const SplitColumns1280: Story = { ...twoColumnStory(1280, splitColumns), play: sideBySide(2) }
-export const SplitColumns1440: Story = { ...twoColumnStory(1440, splitColumns), play: sideBySide(2) }
-export const SplitColumnsMobile: Story = { ...twoColumnStory(390, splitColumns), play: stacked }
+export const SplitColumns375: Story = { ...twoColumnStory(375, splitColumns), play: stacked }
+export const SplitColumns768: Story = { ...twoColumnStory(768, splitColumns), play: sideBySide(1, 0.5) }
+export const SplitColumns1024: Story = { ...twoColumnStory(1024, splitColumns), play: sideBySide(1, 0.5) }
+export const SplitColumns1280: Story = { ...twoColumnStory(1280, splitColumns), play: sideBySide(1, 0.5) }
+export const SplitColumns1600: Story = { ...twoColumnStory(1600, splitColumns), play: sideBySide(1, 0.5) }
+
+export const ThreeColumns375: Story = { ...twoColumnStory(375, threeColumns), play: stacked }
+export const ThreeColumns768: Story = { ...twoColumnStory(768, threeColumns), play: sideBySide() }
+export const ThreeColumns1024: Story = { ...twoColumnStory(1024, threeColumns), play: sideBySide() }
+export const ThreeColumns1280: Story = { ...twoColumnStory(1280, threeColumns), play: sideBySide() }
+export const ThreeColumns1600: Story = { ...twoColumnStory(1600, threeColumns), play: sideBySide() }
+
+export const FourColumns375: Story = { ...twoColumnStory(375, fourColumns), play: stacked }
+export const FourColumns768: Story = { ...twoColumnStory(768, fourColumns), play: sideBySide() }
+export const FourColumns1024: Story = { ...twoColumnStory(1024, fourColumns), play: sideBySide() }
+export const FourColumns1280: Story = { ...twoColumnStory(1280, fourColumns), play: sideBySide() }
+export const FourColumns1600: Story = { ...twoColumnStory(1600, fourColumns), play: sideBySide() }
 
 const groups = (prefix: string, ...titles: string[]): Node => ({
   type: 'tabs',
